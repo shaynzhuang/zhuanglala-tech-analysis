@@ -1,31 +1,39 @@
-# K线价托价压
+# 庄拉拉的技术分析
 
-一个 WorkBuddy / Agent Skill：输入一只 A 股代码，自动生成**单文件可交互 K 线图**，图上标出：
+一个 WorkBuddy / Agent Skill：输入一只 A 股代码，自动生成**可交互 K 线图**，图上标出：
 
 - **价托 / 价压**：MA5 / MA10 / MA20 三条均线的三个金叉（死叉）围成的三角
 - **水平箱体**：把价托/价压三角当成价格带，两条水平虚线 + 淡填充，向右延伸到跌破 / 涨破或三线反转
 - **缠论中枢**：日线笔级别，K 线包含处理 → 分型 → 笔 → 连续三笔重叠区间 [ZD, ZG]，含中枢延伸判断
+- **附加页「缠论中枢逐个放大」**：每个中枢一个独立面板，看清中枢前后的走势与离开段
 
-![预览](preview.png)
+主图预览：
+
+![主图预览](preview.png)
+
+中枢逐个放大页预览：
+
+![中枢放大页](preview-zs.png)
 
 ## 功能
 
 | 项 | 说明 |
 |---|---|
 | 数据 | 腾讯行情前复权日 K（自动补当日盘中快照）；也可 `--from-json` 喂自有数据 |
-| 图表 | 蜡烛图（红涨绿跌）、MA5/10/20、成交量副图、价托/价压三角、水平箱体、缠论笔（橙线）与中枢（蓝框） |
+| 主图 | 蜡烛图（红涨绿跌）、MA5/10/20、成交量副图、价托/价压三角、水平箱体、缠论笔（橙线）与中枢（蓝框） |
 | 交互 | 滚轮缩放、拖动平移、悬停看 OHLC/均线/箱体/中枢、近半年 / 近一年 / 全部切换、各图层独立开关 |
 | 表格 | 价托价压清单（交叉点、完成日收盘、后 20 日最大涨跌、箱体区间、延伸至、状态）+ 缠论中枢清单（起止、ZD/ZG、宽度、笔数、状态） |
+| 附加页 | `<名称>_缠论N中枢.html`：每个中枢一个面板，窗口 = 中枢起点前 8 根 → 终点后 28 根；笔用橙（中枢内）/ 灰（外部）/ 青虚线（离开段），框标 ZD、ZG |
 | 依赖 | 仅 Python 3 标准库，零第三方依赖 |
 
 ## 安装
 
 把整个文件夹放进 WorkBuddy 的用户级 skills 目录即可：
 
-- Windows：`C:\Users\<你>\.workbuddy\skills\kline-jiatuo-jiaya\`
-- macOS / Linux：`~/.workbuddy/skills/kline-jiatuo-jiaya/`
+- Windows：`C:\Users\<你>\.workbuddy\skills\zhuanglala-tech-analysis\`
+- macOS / Linux：`~/.workbuddy/skills/zhuanglala-tech-analysis/`
 
-之后在任意对话里说「画一下 600519 的 K 线图，标价托价压」「用 kline-jiatuo-jiaya 画 000001」即可触发。
+之后在任意对话里说「画一下 600519 的 K 线图，标价托价压」「用庄拉拉的技术分析画 000001」即可触发。
 
 ## 命令行用法
 
@@ -39,12 +47,13 @@ python scripts/make_chart.py --code 300829 --from-json bars.json
 |---|---|
 | `--code` | 股票代码：`300829` / `300829.SZ` / `sz300829`（6 开头→沪，0/3 开头→深，4/8/9 开头→北交所） |
 | `--name` | 股票名称，不填则取行情接口返回的名称 |
-| `--out` | 输出 HTML 路径，默认 `./<名称>_价托价压K线图.html` |
+| `--out` | 输出主图 HTML 路径，默认 `./<名称>_价托价压K线图.html` |
 | `--start` / `--end` | 起止日期 `YYYYMMDD`，默认今天往前 620 天 |
 | `--count` | 最多取多少根日 K，默认 640 |
 | `--warmup` | 前 N 根不识别交叉（避开均线起步噪音），默认 60 |
 | `--from-json` | 读本地 JSON 代替行情接口：`[[date,o,h,l,c,v],...]` 或 `{"bars":[...]}`（量单位=手） |
 | `--no-snapshot` | 不追加当日盘中快照 |
+| `--no-zs-page` | 不生成中枢逐个放大页（默认生成到主图同目录） |
 
 ## 识别口径
 
@@ -66,10 +75,12 @@ python scripts/make_chart.py --code 300829 --from-json bars.json
 ## 目录结构
 
 ```
-kline-jiatuo-jiaya/
-├── SKILL.md              # Agent Skill 说明（流程、口径、汇报模板）
-├── scripts/make_chart.py # 抓数据 → 算形态 → 生成 HTML（一个脚本全包）
-└── assets/template.html  # 图表模板（Canvas 手绘，数据内嵌）
+zhuanglala-tech-analysis/
+├── SKILL.md                 # Agent Skill 说明（流程、口径、汇报模板）
+├── scripts/make_chart.py    # 抓数据 → 算形态 → 生成主图 + 中枢放大页（一个脚本全包）
+└── assets/
+    ├── template.html        # 主图模板（Canvas 手绘，数据内嵌）
+    └── zs_template.html     # 缠论中枢逐个放大页模板
 ```
 
 ## 已知限制
