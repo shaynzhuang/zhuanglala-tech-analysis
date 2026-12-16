@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__NAME__ · 缠论中枢 5 个逐个看</title>
+<style>
+:root{--bg:#0b0e14;--card:#0f131b;--card2:#121823;--line:#1c2432;--txt:#e6e9ef;--sub:#8b93a7;--up:#ef4444;--dn:#22c55e;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+body{padding:22px 18px 40px}
+.page{max-width:1240px;margin:0 auto}
+h1{font-size:21px;font-weight:700}
+h1 .code{font-size:13px;font-weight:500;color:var(--sub);margin-left:8px;letter-spacing:1px}
+.sub{color:var(--sub);font-size:12.5px;margin-top:5px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.head .t{font-size:14.5px;font-weight:600}
+.head .t .num{color:#93c5fd;margin-right:6px}
+.head .meta{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.head .meta b{color:var(--txt);font-weight:600}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:4px;margin-left:6px;font-weight:600}
+.tag.live{color:#93c5fd;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.35)}
+.tag.off{color:#8b93a7;background:rgba(139,147,167,.1);border:1px solid rgba(139,147,167,.3)}
+canvas{display:block;width:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--sub);padding-top:8px}
+.legend i{display:inline-block;width:14px;height:2.5px;border-radius:2px;vertical-align:middle;margin-right:5px;position:relative;top:-1px}
+.legend .sq{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.note{font-size:12px;color:#6b7689;line-height:1.8;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>__NAME__<span class="code">__CODE__</span></h1>
+  <div class="sub">缠论中枢逐个放大 · 日线笔级别 · 数据截至 __ASOF__ · 共 __NZ__ 个中枢</div>
+  <div class="legend" style="margin-bottom:4px">
+    <span><i style="background:#e2e8f0"></i>MA5</span>
+    <span><i style="background:#fbbf24"></i>MA10</span>
+    <span><i style="background:#c084fc"></i>MA20</span>
+    <span><i style="background:#f59e0b"></i>笔（橙）</span>
+    <span><span class="sq" style="background:rgba(96,165,250,.14);border:1px solid rgba(96,165,250,.9)"></span>中枢框 [ZD, ZG]</span>
+    <span><i style="background:#22d3ee"></i>离开段（青虚线）</span>
+  </div>
+  <div id="panels"></div>
+  <div class="note">每个面板的窗口 = 中枢起点前 8 根K线 → 中枢终点后 28 根K线（不足则截到最新一根），方便看中枢形成前后的走势。中枢区间 ZD = 前三笔低点的最高值，ZG = 前三笔高点的最低值；后面的笔仍和区间重叠就算延伸。简化版日线笔，仅供研究。</div>
+</div>
+<script>
+const D = /*__DATA__*/;
+const B = D.bars, N = B.length, CH = D.chan;
+const MA = {5: D.ma5, 10: D.ma10, 20: D.ma20};
+const C = {up:'#ef4444', dn:'#22c55e', ma5:'#e2e8f0', ma10:'#fbbf24', ma20:'#c084fc', grid:'#1a2230', axis:'#5b6679'};
+const LV = {none:'延伸中', up:'向上离开', dn:'向下离开'};
+const H = 330;
+
+function niceStep(raw){
+  if (!(raw > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p;
+  let m = 1; if (n > 1) m = 2; if (n > 2) m = 2.5; if (n > 2.5) m = 5; if (n > 5) m = 10;
+  return m * p;
+}
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+
+function drawPanel(cv, z, idx){
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, Hc = H;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(Hc * dpr);
+  cv.style.height = Hc + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0f131b'; ctx.fillRect(0, 0, W, Hc);
+
+  const s = Math.max(0, z.s - 8), e = Math.min(N - 1, z.e + 28), len = e - s + 1;
+  const L = {plotL: 8, plotR: W - 58, top: 18, bot: Hc - 26};
+  const bw = (L.plotR - L.plotL) / len;
+  const xOf = i => L.plotL + (i - s + 0.5) * bw;
+
+  let lo = Infinity, hi = -Infinity;
+  for (let i = s; i <= e; i++){
+    lo = Math.min(lo, B[i][3]); hi = Math.max(hi, B[i][2]);
+    for (const k of [5, 10, 20]){ const v = MA[k][i]; if (v != null){ lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  }
+  lo = Math.min(lo, z.zd); hi = Math.max(hi, z.zg);
+  const span = Math.max(hi - lo, (hi + lo) * 0.02);
+  lo -= span * 0.08; hi += span * 0.08;
+  const yOf = p => L.top + (hi - p) / (hi - lo) * (L.bot - L.top);
+
+  // 网格 + 价格轴
+  const step = niceStep((hi - lo) / 5);
+  ctx.font = '11px ui-monospace,Consolas,monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step){
+    const y = Math.round(yOf(p)) + 0.5;
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L.plotL, y); ctx.lineTo(L.plotR, y); ctx.stroke();
+    ctx.fillStyle = '#6b7689'; ctx.fillText(p.toFixed(step < 1 ? 2 : 0), L.plotR + 8, y);
+  }
+  // 日期轴
+  const labStep = Math.max(1, Math.ceil(len / Math.max(3, Math.floor((L.plotR - L.plotL) / 84))));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let i = s; i <= e; i++){
+    if ((i - s) % labStep !== 0) continue;
+    const x = Math.round(xOf(i)) + 0.5;
+    ctx.strokeStyle = '#141b27'; ctx.beginPath(); ctx.moveTo(x, L.top); ctx.lineTo(x, L.bot); ctx.stroke();
+    ctx.fillStyle = C.axis; ctx.fillText(B[i][0].slice(5), x, L.bot + 7);
+  }
+
+  // K线
+  const cw = Math.max(1, Math.min(bw * 0.66, 12));
+  for (let i = s; i <= e; i++){
+    const o = B[i][1], h = B[i][2], l = B[i][3], c = B[i][4];
+    const col = c >= o ? C.up : C.dn;
+    const x = Math.round(xOf(i)) + 0.5;
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, yOf(h)); ctx.lineTo(x, yOf(l)); ctx.stroke();
+    const yo = yOf(o), yc = yOf(c), top = Math.min(yo, yc), bh = Math.max(1, Math.abs(yc - yo));
+    ctx.fillRect(x - cw / 2, top, cw, bh);
+  }
+  // 均线
+  for (const [k, col] of [[20, C.ma20], [10, C.ma10], [5, C.ma5]]){
+    ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
+    ctx.beginPath(); let started = false;
+    for (let i = Math.max(0, s - 1); i <= e; i++){
+      const v = MA[k][i]; if (v == null) continue;
+      const x = xOf(i), y = yOf(v);
+      if (!started){ ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // 中枢框
+  const x1 = xOf(z.s) - bw * 0.5, x2 = xOf(z.e) + bw * 0.5;
+  const yT = yOf(z.zg), yB = yOf(z.zd);
+  ctx.fillStyle = 'rgba(96,165,250,.13)';
+  ctx.fillRect(x1, yT, Math.max(2, x2 - x1), Math.max(2, yB - yT));
+  ctx.strokeStyle = 'rgba(96,165,250,.95)'; ctx.lineWidth = 1.4;
+  ctx.strokeRect(x1 + 0.5, yT + 0.5, Math.max(2, x2 - x1), Math.max(2, yB - yT));
+  // ZD / ZG 水平参考线（虚线）
+  ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(96,165,250,.55)';
+  ctx.beginPath();
+  ctx.moveTo(L.plotL, yT); ctx.lineTo(x1, yT);
+  ctx.moveTo(L.plotL, yB); ctx.lineTo(x1, yB);
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // 笔：中枢内的笔 = 橙色实线；中枢外的笔 = 灰色细线；离开段 = 青色虚线
+  const bi = CH.bi;
+  const inZs = p => p[0] >= z.s && p[0] <= z.e;
+  for (let k = 0; k + 1 < bi.length; k++){
+    const a = bi[k], b = bi[k + 1];
+    if (Math.max(a[0], b[0]) < s - 1 || Math.min(a[0], b[0]) > e + 1) continue;
+    const xa = xOf(a[0]), ya = yOf(a[1]), xb = xOf(b[0]), yb = yOf(b[1]);
+    const bothIn = inZs(a) && inZs(b);
+    const isLeave = a[0] >= z.e && !bothIn && (z.leave === 'up' || z.leave === 'dn') && (() => {
+      // 离开段：从中枢终点出发的第一笔
+      return Math.abs(a[0] - z.e) < 1e-6 || (a[0] <= z.e && b[0] > z.e);
+    })();
+    if (bothIn){
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.8; ctx.setLineDash([]);
+    } else if (isLeave){
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 3]);
+    } else {
+      ctx.strokeStyle = 'rgba(148,163,184,.55)'; ctx.lineWidth = 1.1; ctx.setLineDash([]);
+    }
+    ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // 笔端点
+  for (const p of bi){
+    if (p[0] < s || p[0] > e) continue;
+    ctx.beginPath(); ctx.arc(xOf(p[0]), yOf(p[1]), 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = inZs(p) ? '#f59e0b' : 'rgba(148,163,184,.85)'; ctx.fill();
+  }
+
+  // 标签：ZD / ZG 写在框右侧（靠边时自动左移避免被裁），加深色底牌保证可读
+  ctx.font = '600 11px ui-monospace,Consolas,monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const tZG = 'ZG ' + z.zg.toFixed(2), tZD = 'ZD ' + z.zd.toFixed(2);
+  const lw = Math.max(ctx.measureText(tZG).width, ctx.measureText(tZD).width);
+  const lx = Math.min(x2 + 6, L.plotR - lw - 6);
+  for (const [txt, ty] of [[tZG, yT], [tZD, yB]]){
+    roundRect(ctx, lx - 4, ty - 8, lw + 8, 16, 4);
+    ctx.fillStyle = 'rgba(11,14,20,.88)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(96,165,250,.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#93c5fd'; ctx.fillText(txt, lx, ty + 0.5);
+  }
+  // 序号角标
+  ctx.font = '700 12px -apple-system,"Microsoft YaHei",sans-serif';
+  ctx.fillStyle = 'rgba(147,197,253,.9)'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText('#' + (idx + 1), L.plotL + 4, L.top + 2);
+}
+
+function boot(){
+  const host = document.getElementById('panels');
+  CH.zs.forEach((z, idx) => {
+    const w = (z.zg / z.zd - 1) * 100;
+    const card = document.createElement('div');
+    card.className = 'card';
+    const head = document.createElement('div');
+    head.className = 'head';
+    head.innerHTML =
+      '<div class="t"><span class="num">中枢 #' + (idx + 1) + '</span>' + B[z.s][0] + ' → ' + B[z.e][0] +
+      '<span class="tag ' + (z.leave === 'none' ? 'live' : 'off') + '">' + LV[z.leave] + '</span></div>' +
+      '<div class="meta">区间 <b>' + z.zd.toFixed(2) + ' – ' + z.zg.toFixed(2) + '</b>（宽 ' + w.toFixed(1) + '%）· <b>' + z.n + '</b> 笔</div>';
+    const cv = document.createElement('canvas');
+    card.appendChild(head); card.appendChild(cv);
+    host.appendChild(card);
+    drawPanel(cv, z, idx);
+  });
+}
+window.addEventListener('resize', () => {
+  document.querySelectorAll('#panels canvas').forEach((cv, idx) => drawPanel(cv, CH.zs[idx], idx));
+});
+boot();
+</script>
+</body>
+</html>

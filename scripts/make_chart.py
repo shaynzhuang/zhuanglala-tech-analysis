@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TPL = os.path.join(HERE, '..', 'assets', 'template.html')
+ZS_TPL = os.path.join(HERE, '..', 'assets', 'zs_template.html')
 
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36'
 
@@ -339,6 +340,7 @@ def main():
     ap.add_argument('--warmup', type=int, default=60, help='前 N 根不识别交叉（避开均线起步噪音，默认 60）')
     ap.add_argument('--from-json', default='', help='不用行情接口，读本地 JSON：[[date,o,h,l,c,v],...] 或 {"bars":[...]}')
     ap.add_argument('--no-snapshot', action='store_true', help='不追加当日盘中快照')
+    ap.add_argument('--no-zs-page', action='store_true', help='不生成「缠论中枢逐个放大」的附加页面')
     a = ap.parse_args()
 
     sym, disp = norm_code(a.code)
@@ -375,6 +377,17 @@ def main():
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, 'w', encoding='utf-8').write(html)
 
+    # ---- 缠论中枢逐个放大页（每个中枢一个独立面板） ----
+    zs_out = ''
+    zs_list = data['chan']['zs']
+    if not a.no_zs_page and zs_list:
+        zs_out = os.path.join(os.path.dirname(out), '%s_缠论%d中枢.html' % (name, len(zs_list)))
+        ztpl = open(ZS_TPL, encoding='utf-8').read()
+        zhtml = (ztpl.replace('/*__DATA__*/', payload)
+                 .replace('__NAME__', name).replace('__CODE__', disp)
+                 .replace('__ASOF__', data['asof']).replace('__NZ__', str(len(zs_list))))
+        open(zs_out, 'w', encoding='utf-8').write(zhtml)
+
     # ---- 终端摘要（给汇报用） ----
     n = len(bars)
     print('OK %s %s  bars=%d  %s -> %s  last=%.2f (%+.2f%%)' % (
@@ -398,6 +411,8 @@ def main():
             s['label'], bars[s['e']]['d'], pts, b['bot'], b['top'], b['end_d'], REASON[b['reason']],
             st['up'], st['dn'], st['c20'], '已失效' if st['broken'] else '未破'))
     print('HTML -> ' + out)
+    if zs_out:
+        print('ZS   -> ' + zs_out)
 
 
 if __name__ == '__main__':
