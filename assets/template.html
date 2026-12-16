@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__NAME__ __CODE__ · 日K线 · 价托/价压标注</title>
+<style>
+:root{
+  --bg:#0b0e14; --card:#0f131b; --card2:#121823; --line:#1c2432; --txt:#e6e9ef; --sub:#8b93a7;
+  --up:#ef4444; --dn:#22c55e; --ma5:#e2e8f0; --ma10:#fbbf24; --ma20:#c084fc;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:22px 18px 40px}
+.page{max-width:1260px;margin:0 auto}
+h1{font-size:22px;font-weight:700;letter-spacing:.3px}
+h1 .code{font-size:13px;font-weight:500;color:var(--sub);margin-left:8px;letter-spacing:1px}
+h2{font-size:15px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+h2 small{font-size:12px;font-weight:400;color:var(--sub)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.sub{color:var(--sub);font-size:12.5px;margin-top:5px}
+.quote{text-align:right}
+.quote .px{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.quote .px span{font-size:15px;font-weight:600;margin-left:6px}
+.quote .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .dn{color:var(--dn)}
+
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:6px 13px;cursor:pointer;font-family:inherit}
+.seg button:hover{color:var(--txt)}
+.seg button.on{background:#1d2637;color:var(--txt);font-weight:600}
+.chk{display:inline-flex;align-items:center;gap:14px;font-size:12.5px;color:var(--sub);flex-wrap:wrap}
+.chk label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.chk input{display:none}
+.chk i{width:11px;height:11px;border-radius:3px;border:1.5px solid #3a465c;display:inline-block;position:relative}
+.chk input:checked + i{background:currentColor;border-color:currentColor}
+.chk .c-tuo{color:var(--up)} .chk .c-ya{color:var(--dn)} .chk .c-ma{color:var(--ma10)}
+.chk label span{color:var(--sub)}
+.hint{font-size:12px;color:#5d6678}
+
+.wrap{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+canvas{display:block;cursor:crosshair}
+.tip{position:absolute;left:0;top:0;pointer-events:none;background:rgba(13,17,25,.96);border:1px solid #2b3548;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.7;display:none;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.45);min-width:172px}
+.tip .th{color:#fff;font-weight:600;margin-bottom:2px}
+.tip .tr{display:flex;gap:6px;align-items:baseline;font-variant-numeric:tabular-nums;color:var(--sub)}
+.tip .tr b{font-weight:600;color:var(--txt);margin-right:8px}
+.tip .tr b.up{color:var(--up)} .tip .tr b.dn{color:var(--dn)}
+
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--sub);padding:9px 4px 0;align-items:center}
+.legend i{display:inline-block;width:14px;height:2.5px;border-radius:2px;vertical-align:middle;margin-right:5px;position:relative;top:-1px}
+.legend .sq{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:11px 13px}
+.kpi .k{font-size:12px;color:var(--sub)}
+.kpi .v{font-size:20px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:11.5px;color:var(--sub);margin-top:2px;line-height:1.5}
+
+.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.how{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:13px 14px}
+.how .h{font-size:13px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.how .h .dot{width:8px;height:8px;border-radius:2px;display:inline-block}
+.how p{font-size:12.5px;color:#a9b2c3;line-height:1.75}
+.how p b{color:var(--txt);font-weight:600}
+
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:1060px}
+th{font-weight:500;color:var(--sub);text-align:left;padding:9px 10px;background:#111722;white-space:nowrap;font-size:12px}
+td{padding:9px 10px;border-top:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+td.mono{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#a9b2c3}
+td.r,th.r{text-align:right}
+tr:hover td{background:rgba(255,255,255,.02)}
+.badge{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:4px;line-height:1.7}
+.badge.tuo{color:var(--up);background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35)}
+.badge.ya{color:var(--dn);background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35)}
+.tag-off{color:#6b7a91;font-size:11.5px}
+.tag-live{color:#8fa4c0;font-size:11.5px}
+.note{font-size:12px;color:#6b7689;line-height:1.8;margin-top:10px}
+.note b{color:#98a3b6;font-weight:500}
+.foot{font-size:11.5px;color:#4f596b;margin-top:18px;line-height:1.8}
+@media (max-width:860px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .howto{grid-template-columns:1fr}
+  .quote{text-align:left}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="top">
+    <div>
+      <h1>__NAME__<span class="code">__CODE__</span></h1>
+      <div class="sub" id="subline">日K线 · 前复权 · 加载中…</div>
+    </div>
+    <div class="quote" id="quote"></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="seg" id="rangeSeg">
+      <button data-n="120">近半年</button>
+      <button data-n="250" class="on">近一年</button>
+      <button data-n="0">全部</button>
+    </div>
+    <div class="chk">
+      <label style="color:var(--up)"><input type="checkbox" id="ckTuo" checked><i></i><span>价托</span></label>
+      <label style="color:var(--dn)"><input type="checkbox" id="ckYa" checked><i></i><span>价压</span></label>
+      <label style="color:var(--ma10)"><input type="checkbox" id="ckMa" checked><i></i><span>均线</span></label>
+      <label style="color:#60a5fa"><input type="checkbox" id="ckBox" checked><i></i><span>箱体</span></label>
+      <label style="color:#f59e0b"><input type="checkbox" id="ckChan" checked><i></i><span>缠论中枢</span></label>
+    </div>
+    <div class="hint">滚轮缩放 · 按住拖动平移 · 悬停看数值</div>
+  </div>
+
+  <div class="wrap" id="wrap">
+    <canvas id="cv"></canvas>
+    <div class="tip" id="tip"></div>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:var(--ma5)"></i>MA5</span>
+    <span><i style="background:var(--ma10)"></i>MA10</span>
+    <span><i style="background:var(--ma20)"></i>MA20</span>
+    <span><span class="sq" style="background:rgba(239,68,68,.25);border:1px dashed rgba(239,68,68,.9)"></span>价托 · 三线低位金叉围成的三角（支撑区）</span>
+    <span><span class="sq" style="background:rgba(34,197,94,.22);border:1px dashed rgba(34,197,94,.9)"></span>价压 · 三线高位死叉围成的三角（压力区）</span>
+    <span><span class="sq" style="background:rgba(239,68,68,.2);border-top:1.5px dashed rgba(239,68,68,.95);border-bottom:1.5px dashed rgba(239,68,68,.95)"></span>箱体（价托带）· 三角区间向右延伸的水平虚线带，跌破下沿或三线反转才结束</span>
+    <span><span class="sq" style="background:rgba(34,197,94,.2);border-top:1.5px dashed rgba(34,197,94,.95);border-bottom:1.5px dashed rgba(34,197,94,.95)"></span>箱体（价压带）· 同上，涨破上沿或三线反转才结束</span>
+    <span><i style="background:#f59e0b"></i>缠论笔 · 合并K线后的顶/底分型连线</span>
+    <span><span class="sq" style="background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.9)"></span>缠论中枢 · 连续三笔重叠区间 [ZD, ZG]（蓝框）</span>
+  </div>
+
+  <div class="card">
+    <h2>这张图在说什么 <small id="sumline">MA5 / MA10 / MA20 日线</small></h2>
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="card">
+    <h2>价托 / 价压 怎么形成的 <small>把三条均线的交叉点连起来</small></h2>
+    <div class="howto">
+      <div class="how">
+        <div class="h"><span class="dot" style="background:var(--up)"></span>价托（托住价格的底）</div>
+        <p>低位里，<b>5日线先上穿10日线，再上穿20日线，10日线也跟着上穿20日线</b>，三根线交叉点围成一个向上的小三角。含义：近5天买的人成本已经高过近10天、近20天的人 —— 短期筹码把上方套牢盘打穿，这个三角区域就是<b>成本密集带</b>，后面回踩到三角上沿常有支撑。</p>
+      </div>
+      <div class="how">
+        <div class="h"><span class="dot" style="background:var(--dn)"></span>价压（压住价格的顶）</div>
+        <p>反过来：高位里，<b>5日线依次下穿10日、20日线，10日线也下穿20日线</b>，围成向下的三角。含义：最近进场的资金全部亏损，三角区域变成<b>套牢盘密集区</b>，后面反弹到三角下沿容易被按住。</p>
+      </div>
+      <div class="how">
+        <div class="h"><span class="dot" style="background:#60a5fa"></span>怎么用 & 它的局限</div>
+        <p>图上把三角画成<b>一条水平虚线带（箱体）</b>：上沿取三个交叉价的最高、下沿取最低，从第一个交叉点一直向右画，直到<b>收盘跌破下沿（价托）/ 涨破上沿（价压）</b>或<b>三线反向排列</b>才结束 —— 带子覆盖的那段就是成本密集带，价格回到带子附近就是回踩支撑 / 反弹遇压的位置。用法：价托看<b>回踩不破下沿</b>，价压看<b>反弹过不去上沿</b>。但要注意：形态是<b>事后确认</b>的 —— 第三个交叉出来才知道托/压成立，通常已经晚 2~8 个交易日；三线粘合时也会反复交叉出假形态（表里状态不是「延续」的就是）。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>识别出的价托 / 价压清单 <small>以第三个交叉的收盘价为基准，统计之后 20 个交易日</small></h2>
+    <div class="tblwrap">
+      <table>
+        <thead><tr>
+          <th>类型</th><th>完成日</th><th>三个交叉点（按先后）</th>
+          <th class="r">完成日收盘</th><th class="r">后20日最大涨</th><th class="r">后20日最大跌</th>
+          <th class="r">20日后收盘</th><th>箱体（上下沿）</th><th>延伸至</th><th>状态</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="note">
+      <b>箱体（水平带）：</b>上沿 / 下沿 = 三角三个交叉价的最高 / 最低，从第一个交叉点向右延伸到结束日；结束条件二选一 —— ① 收盘跌破下沿（价托）/ 涨破上沿（价压）→「已破」；② 三线变成相反排列 →「三线反转」。两者都没出现就是「延续」，带子画到最新一根。<br>
+      <b>后 20 日统计：</b>以第三个交叉日的收盘价为基准，看之后 20 个交易日实际走出来的最大涨、最大跌和期末收盘；「未破」沿用 20 日内是否出现反向排列的判定。<br>
+      <b>说明：</b>这只是把历史上这些形态之后实际走出来的数据列出来，不是对下一次的预测。价格区间、量能、位置不同，同样的形态含义完全不同 —— 表里状态不是「延续」的那些，就是很快被反向打穿、事后看无效的形态。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>缠论中枢（日线笔级别）<small>连续三笔重叠的区间 [ZD, ZG]</small></h2>
+    <div class="tblwrap">
+      <table style="min-width:760px">
+        <thead><tr>
+          <th>#</th><th>起始</th><th>结束</th><th class="r">ZD（下沿）</th><th class="r">ZG（上沿）</th>
+          <th class="r">区间宽度</th><th class="r">笔数</th><th>状态</th>
+        </tr></thead>
+        <tbody id="zsBody"></tbody>
+      </table>
+    </div>
+    <div class="note">
+      <b>口径（简化版日线笔）：</b>① K线先做<b>包含关系处理</b>（相邻一根高低点全被另一根包住就合并，向上取高高、向下取低低）；② 合并后的K线找<b>顶分型 / 底分型</b>；③ 顶底交替连线成<b>笔</b>（顶底分型之间至少隔 4 根合并K线）；④ 连续三笔的价格区间有重叠 → 重叠部分 [ZD, ZG] 就是<b>中枢</b>，ZD = 三笔低点的最高值、ZG = 三笔高点的最低值；⑤ 后面的笔只要还和 [ZD, ZG] 有重叠就算<b>中枢延伸</b>（笔数累加），直到某笔完全离开且下一笔不回来 → 向上离开 / 向下离开。<br>
+      <b>和上面的「箱体」不是一回事：</b>箱体是均线三角的价格带（MA5/10/20 金叉死叉），中枢是价格走势自身的重叠区间（笔级别）。两者重叠时说明支撑/压力更密集。<br>
+      <b>局限：</b>这是用日线笔当次级别走势的简化版，不是严格意义上的次级别递归中枢；笔的划分依赖包含处理和分型，参数（4 根间隔）改一点笔和中枢都会变；最后一个中枢的区间可能很宽（比如这波主升把区间拉大），不代表它一定是有效支撑区。
+    </div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+const D = /*__DATA__*/;
+const B = D.bars, N = B.length;
+const MA = {5: D.ma5, 10: D.ma10, 20: D.ma20};
+const SHAPES = D.shapes;
+const C = {up:'#ef4444', dn:'#22c55e', ma5:'#e2e8f0', ma10:'#fbbf24', ma20:'#c084fc', grid:'#1a2230', axis:'#5b6679'};
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const wrap = document.getElementById('wrap');
+const tip = document.getElementById('tip');
+const H = 640;
+let W = 0, DPR = 1;
+
+const S = {start:0, end:N-1, hover:-1, mx:0, my:0, drag:null, showTuo:true, showYa:true, showMA:true, showBox:true, showChan:true};
+
+function layout(){
+  const padL = 10, padR = 60, priceTop = 26, xAxisH = 24, gap = 22, volH = 88;
+  const priceBot = H - xAxisH - gap - volH;
+  return {padL, padR, priceTop, priceBot, volTop:priceBot + gap, volBot:H - xAxisH, plotL:padL, plotR:W - padR};
+}
+function niceStep(raw){
+  if (!(raw > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p;
+  let m = 1; if (n > 1) m = 2; if (n > 2) m = 2.5; if (n > 2.5) m = 5; if (n > 5) m = 10;
+  return m * p;
+}
+function fmtNum(v, dec){ return v == null ? '—' : v.toFixed(dec == null ? 2 : dec); }
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+
+function resize(){
+  DPR = window.devicePixelRatio || 1;
+  W = wrap.clientWidth;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  draw();
+}
+
+function draw(){
+  const L = layout();
+  const s = S.start, e = S.end, len = e - s + 1;
+  const bw = (L.plotR - L.plotL) / len;
+  const xOf = i => L.plotL + (i - s + 0.5) * bw;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0f131b'; ctx.fillRect(0, 0, W, H);
+
+  // ---- 价格范围 ----
+  let lo = Infinity, hi = -Infinity;
+  for (let i = s; i <= e; i++){
+    lo = Math.min(lo, B[i][3]); hi = Math.max(hi, B[i][2]);
+    if (S.showMA) for (const k of [5, 10, 20]){ const v = MA[k][i]; if (v != null){ if (v < lo) lo = v; if (v > hi) hi = v; } }
+  }
+  const span = Math.max(hi - lo, (hi + lo) * 0.02);
+  lo -= span * 0.07; hi += span * 0.07;
+  const yOf = p => L.priceTop + (hi - p) / (hi - lo) * (L.priceBot - L.priceTop);
+  const yInv = y => hi - (y - L.priceTop) / (L.priceBot - L.priceTop) * (hi - lo);
+
+  // ---- 网格 + 价格轴 ----
+  ctx.font = '11px ui-monospace,Consolas,monospace';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const step = niceStep((hi - lo) / 8);
+  ctx.font = '11px ui-monospace,Consolas,monospace';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step){
+    const y = Math.round(yOf(p)) + 0.5;
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L.plotL, y); ctx.lineTo(L.plotR, y); ctx.stroke();
+    ctx.fillStyle = '#6b7689'; ctx.fillText(p.toFixed(step < 1 ? 2 : 0), L.plotR + 8, y);
+  }
+  // 竖向网格跟随日期刻度
+  const labStep = Math.max(1, Math.ceil(len / Math.max(3, Math.floor((L.plotR - L.plotL) / 78))));
+  for (let i = s; i <= e; i++){
+    if (i % labStep !== 0) continue;
+    const x = Math.round(xOf(i)) + 0.5;
+    ctx.strokeStyle = '#141b27'; ctx.beginPath(); ctx.moveTo(x, L.priceTop); ctx.lineTo(x, L.volBot); ctx.stroke();
+    ctx.fillStyle = C.axis; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(B[i][0].slice(5), x, L.volBot + 7);
+  }
+
+  // ---- 成交量 ----
+  let maxV = 0; for (let i = s; i <= e; i++) maxV = Math.max(maxV, B[i][5]);
+  ctx.fillStyle = '#141b27'; ctx.fillRect(L.plotL, L.volTop, L.plotR - L.plotL, L.volBot - L.volTop);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = C.axis;
+  ctx.fillText('成交量 ' + (maxV / 1e4).toFixed(1) + '万手', L.plotL + 6, L.volTop + 4);
+  const vh = L.volBot - L.volTop;
+  for (let i = s; i <= e; i++){
+    const up = B[i][4] >= B[i][1];
+    const h = maxV ? B[i][5] / maxV * (vh - 8) : 0;
+    const cw = Math.max(1, Math.min(bw * 0.68, 14));
+    ctx.fillStyle = up ? 'rgba(239,68,68,.55)' : 'rgba(34,197,94,.55)';
+    ctx.fillRect(xOf(i) - cw / 2, L.volBot - h, cw, h);
+  }
+
+  // ---- K 线 ----
+  for (let i = s; i <= e; i++){
+    const o = B[i][1], h = B[i][2], l = B[i][3], c = B[i][4];
+    const up = c >= o;
+    const col = up ? C.up : C.dn;
+    const x = Math.round(xOf(i)) + 0.5;
+    const cw = Math.max(1, Math.min(bw * 0.68, 14));
+    ctx.strokeStyle = col; ctx.fillStyle = col;
+    ctx.lineWidth = Math.max(1, Math.min(bw * 0.14, 1.4));
+    ctx.beginPath(); ctx.moveTo(x, yOf(h)); ctx.lineTo(x, yOf(l)); ctx.stroke();
+    const yo = yOf(o), yc = yOf(c);
+    const top = Math.min(yo, yc), bh = Math.max(1, Math.abs(yc - yo));
+    ctx.fillRect(x - cw / 2, top, cw, bh);
+  }
+
+  // ---- 均线 ----
+  if (S.showMA){
+    const drawMA = (arr, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath(); let started = false;
+      for (let i = Math.max(0, s - 1); i <= e; i++){
+        const v = arr[i]; if (v == null) continue;
+        const x = xOf(i), y = yOf(v);
+        if (!started){ ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    drawMA(MA[20], C.ma20); drawMA(MA[10], C.ma10); drawMA(MA[5], C.ma5);
+  }
+
+  // ---- 缠论：笔 + 中枢 ----
+  if (S.showChan && D.chan){
+    const CH = D.chan;
+    // 笔：顶底分型连线
+    ctx.strokeStyle = 'rgba(245,158,11,.9)'; ctx.lineWidth = 1.3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    let started = false;
+    for (const p of CH.bi){
+      if (p[0] < s - 1 || p[0] > e + 1) continue;
+      const x = xOf(p[0]), y = yOf(p[1]);
+      if (!isFinite(y)) continue;
+      if (!started){ ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    for (const p of CH.bi){
+      if (p[0] < s || p[0] > e) continue;
+      const y = yOf(p[1]); if (!isFinite(y)) continue;
+      ctx.beginPath(); ctx.arc(xOf(p[0]), y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245,158,11,.95)'; ctx.fill();
+    }
+    // 中枢：三笔重叠区间 [ZD, ZG] 画成蓝框，从第一笔起点延伸到最后一笔终点
+    for (const z of CH.zs){
+      if (z.e < s - 1 || z.s > e + 1) continue;
+      const yT = yOf(z.zg), yB = yOf(z.zd);
+      if (!isFinite(yT) || !isFinite(yB)) continue;
+      const x1 = xOf(Math.max(z.s, s)) - bw * 0.5, x2 = xOf(Math.min(z.e, e)) + bw * 0.5;
+      ctx.fillStyle = 'rgba(96,165,250,.10)';
+      ctx.fillRect(x1, yT, Math.max(2, x2 - x1), Math.max(2, yB - yT));
+      ctx.strokeStyle = 'rgba(96,165,250,.9)'; ctx.lineWidth = 1.3; ctx.setLineDash([]);
+      ctx.strokeRect(x1 + 0.5, yT + 0.5, Math.max(2, x2 - x1), Math.max(2, yB - yT));
+      // 标签
+      const txt = '中枢 ' + z.zd.toFixed(2) + '–' + z.zg.toFixed(2);
+      ctx.font = '600 10.5px -apple-system,"Microsoft YaHei",sans-serif';
+      const tw = ctx.measureText(txt).width + 10, th = 17;
+      let tx = x1 + 4, ty = yT - 11;
+      if (ty < L.priceTop + 10) ty = yT + 11;
+      tx = Math.min(tx, L.plotR - tw - 4);
+      roundRect(tx, ty - th / 2, tw, th, 4);
+      ctx.fillStyle = 'rgba(11,14,20,.88)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(96,165,250,.75)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#93c5fd'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, tx + 5, ty + 0.5);
+    }
+  }
+
+  // ---- 价托 / 价压：三角 + 类中枢价格带 ----
+  for (const sh of SHAPES){
+    if (sh.type === 'tuo' && !S.showTuo) continue;
+    if (sh.type === 'ya' && !S.showYa) continue;
+    const b = sh.box;
+    if (b.e < s - 1 || sh.s > e + 1) continue;
+    const pts = sh.pts.map(p => ({x: xOf(p[0]), y: yOf(p[1])}));
+    if (pts.some(p => !isFinite(p.y))) continue;
+    const rgb = sh.type === 'tuo' ? '239,68,68' : '34,197,94';
+    const bx1 = xOf(sh.s) - bw * 0.5, bx2 = xOf(b.e) + bw * 0.5;
+    // 带子很窄时给一个最小可见高度（7px），避免细成一条线
+    const bh = Math.max(7, yOf(b.bot) - yOf(b.top));
+    const bcy = (yOf(b.bot) + yOf(b.top)) / 2;
+    const byT = bcy - bh / 2, byB = bcy + bh / 2;
+
+    // 箱体（水平支撑/压力带）：两条水平虚线 + 中间淡填充，从第一个交叉点延伸到失效日
+    if (S.showBox){
+      ctx.fillStyle = 'rgba(' + rgb + ',0.13)';
+      ctx.fillRect(bx1, byT, Math.max(2, bx2 - bx1), bh);
+      ctx.strokeStyle = 'rgba(' + rgb + ',0.95)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 3]);
+      ctx.beginPath();
+      ctx.moveTo(bx1, byT); ctx.lineTo(bx2, byT);
+      ctx.moveTo(bx1, byB); ctx.lineTo(bx2, byB);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // 左端封口；已失效的右端也封口，延续中的右端开放
+      ctx.strokeStyle = 'rgba(' + rgb + ',0.6)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bx1, byT); ctx.lineTo(bx1, byB);
+      if (b.reason !== 'alive'){ ctx.moveTo(bx2, byT); ctx.lineTo(bx2, byB); }
+      ctx.stroke();
+    }
+
+    // 三角轮廓
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(' + rgb + ',0.2)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(' + rgb + ',0.95)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); ctx.stroke();
+    ctx.setLineDash([]);
+    for (const p of pts){
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgb(' + rgb + ')'; ctx.fill();
+    }
+
+    // 标签：价托贴带子下沿 / 价压贴上沿，优先放带子右端外侧
+    const txt = sh.label + ' ' + b.bot.toFixed(2) + '–' + b.top.toFixed(2);
+    ctx.font = '600 10.5px -apple-system,"Microsoft YaHei",sans-serif';
+    const tw = ctx.measureText(txt).width + 10, th = 17;
+    let tx = bx2 + 4;
+    if (tx + tw > L.plotR) tx = Math.max(L.plotL + 2, bx2 - tw - 4);
+    let ty = sh.type === 'tuo' ? byB + 11 : byT - 11;
+    ty = Math.max(L.priceTop + 10, Math.min(L.volBot - 12, ty));
+    roundRect(tx, ty - th / 2, tw, th, 4);
+    ctx.fillStyle = 'rgba(11,14,20,.9)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(' + rgb + ',.8)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgb(' + rgb + ')'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, tx + 5, ty + 0.5);
+  }
+
+  // ---- 最新价线 ----
+  const lastC = B[e][4];
+  if (lastC >= lo && lastC <= hi && e === N - 1){
+    const y = Math.round(yOf(lastC)) + 0.5;
+    ctx.strokeStyle = 'rgba(239,68,68,.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(L.plotL, y); ctx.lineTo(L.plotR, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.up; ctx.fillRect(L.plotR + 2, y - 9, 52, 18);
+    ctx.fillStyle = '#fff'; ctx.font = '600 11px ui-monospace,Consolas,monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(lastC.toFixed(2), L.plotR + 28, y + 0.5);
+  }
+
+  // ---- 十字光标 ----
+  if (S.hover >= 0 && S.hover >= s && S.hover <= e && !S.drag){
+    const x = Math.round(xOf(S.hover)) + 0.5;
+    ctx.strokeStyle = 'rgba(160,175,200,.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(x, L.priceTop); ctx.lineTo(x, L.volBot); ctx.stroke();
+    if (S.my >= L.priceTop && S.my <= L.priceBot){
+      const y = Math.round(S.my) + 0.5;
+      ctx.beginPath(); ctx.moveTo(L.plotL, y); ctx.lineTo(L.plotR, y); ctx.stroke();
+      ctx.setLineDash([]);
+      const pv = yInv(S.my);
+      ctx.fillStyle = '#243044'; ctx.fillRect(L.plotR + 2, y - 9, 52, 18);
+      ctx.fillStyle = '#cfd8e6'; ctx.font = '600 11px ui-monospace,Consolas,monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(pv.toFixed(2), L.plotR + 28, y + 0.5);
+    }
+    ctx.setLineDash([]);
+  }
+}
+
+/* ---------- tooltip ---------- */
+const WD = ['日', '一', '二', '三', '四', '五', '六'];
+function tipHTML(i){
+  const d = B[i][0], o = B[i][1], h = B[i][2], l = B[i][3], c = B[i][4], v = B[i][5];
+  const pc = i > 0 ? B[i - 1][4] : o;
+  const chg = pc ? (c / pc - 1) * 100 : 0;
+  const cls = chg >= 0 ? 'up' : 'dn';
+  const wd = '周' + WD[new Date(d + 'T00:00:00').getDay()];
+  let html = '<div class="th">' + d + ' ' + wd + '</div>'
+    + '<div class="tr"><span>开</span><b>' + o.toFixed(2) + '</b><span>高</span><b>' + h.toFixed(2) + '</b></div>'
+    + '<div class="tr"><span>低</span><b>' + l.toFixed(2) + '</b><span>收</span><b class="' + cls + '">' + c.toFixed(2) + '</b></div>'
+    + '<div class="tr"><span>涨跌</span><b class="' + cls + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</b><span>量</span><b>' + (v / 1e4).toFixed(2) + '万手</b></div>';
+  if (S.showMA){
+    html += '<div class="tr"><span>MA5</span><b>' + fmtNum(MA[5][i]) + '</b><span>MA10</span><b>' + fmtNum(MA[10][i]) + '</b><span>MA20</span><b>' + fmtNum(MA[20][i]) + '</b></div>';
+  }
+  const hit = SHAPES.find(sh => i >= sh.s && i <= sh.box.e);
+  if (hit){
+    const col = hit.type === 'tuo' ? '#ef4444' : '#22c55e';
+    const b = hit.box;
+    const ST = {alive:'延续', break:'已破', reverse:'三线反转'};
+    html += '<div class="tr"><span>箱体</span><b style="color:' + col + '">' + hit.label + ' ' + b.bot.toFixed(2) + '–' + b.top.toFixed(2) + ' · ' + ST[b.reason] + '</b></div>';
+  }
+  const hz = D.chan && D.chan.zs.find(z => i >= z.s && i <= z.e);
+  if (hz){
+    html += '<div class="tr"><span>中枢</span><b style="color:#93c5fd">' + hz.zd.toFixed(2) + '–' + hz.zg.toFixed(2) + ' · ' + hz.n + '笔</b></div>';
+  }
+  return html;
+}
+function showTip(i, mx, my){
+  if (i < S.start || i > S.end){ tip.style.display = 'none'; return; }
+  tip.innerHTML = tipHTML(i);
+  tip.style.display = 'block';
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = mx + 16, y = my - th - 12;
+  if (x + tw > W - 8) x = mx - tw - 16;
+  if (y < 4) y = my + 16;
+  tip.style.left = Math.max(4, x) + 'px'; tip.style.top = y + 'px';
+}
+
+/* ---------- 交互 ---------- */
+function idxFromX(mx){
+  const L = layout(), len = S.end - S.start + 1;
+  const bw = (L.plotR - L.plotL) / len;
+  const i = S.start + Math.floor((mx - L.plotL) / bw);
+  return Math.max(S.start, Math.min(S.end, i));
+}
+cv.addEventListener('mousemove', e => {
+  const r = cv.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (S.drag){
+    const L = layout(), len = S.end - S.start + 1, bw = (L.plotR - L.plotL) / len;
+    const d = Math.round((mx - S.drag.mx) / bw);
+    let ns = S.drag.start - d;
+    ns = Math.max(0, Math.min(N - len, ns));
+    if (ns !== S.start){ S.start = ns; S.end = ns + len - 1; draw(); }
+    tip.style.display = 'none';
+    return;
+  }
+  S.mx = mx; S.my = my;
+  S.hover = idxFromX(mx);
+  draw();
+  showTip(S.hover, mx, my);
+});
+cv.addEventListener('mouseleave', () => { S.hover = -1; tip.style.display = 'none'; draw(); });
+cv.addEventListener('mousedown', e => {
+  const r = cv.getBoundingClientRect();
+  S.drag = {mx: e.clientX - r.left, start: S.start};
+  cv.style.cursor = 'grabbing';
+});
+window.addEventListener('mouseup', () => { if (S.drag){ S.drag = null; cv.style.cursor = 'crosshair'; } });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const L = layout(), r = cv.getBoundingClientRect();
+  const mx = e.clientX - r.left;
+  const len = S.end - S.start + 1;
+  const ratio = Math.max(0, Math.min(1, (mx - L.plotL) / (L.plotR - L.plotL)));
+  const anchor = S.start + ratio * len;
+  const nl = Math.max(25, Math.min(N, Math.round(len * (e.deltaY > 0 ? 1.13 : 0.885))));
+  let ns = Math.round(anchor - ratio * nl);
+  ns = Math.max(0, Math.min(N - nl, ns));
+  S.start = ns; S.end = ns + nl - 1;
+  S.hover = -1; tip.style.display = 'none';
+  draw();
+}, {passive:false});
+
+function setRange(n){
+  const len = n <= 0 ? N : Math.min(N, n);
+  S.start = N - len; S.end = N - 1;
+  document.querySelectorAll('#rangeSeg button').forEach(b => {
+    b.classList.toggle('on', (n <= 0 ? 0 : +b.dataset.n) === n || (n <= 0 && b.dataset.n === '0'));
+  });
+  draw();
+}
+document.querySelectorAll('#rangeSeg button').forEach(b => {
+  b.addEventListener('click', () => setRange(+b.dataset.n));
+});
+document.getElementById('ckTuo').addEventListener('change', e => { S.showTuo = e.target.checked; draw(); });
+document.getElementById('ckYa').addEventListener('change', e => { S.showYa = e.target.checked; draw(); });
+document.getElementById('ckMa').addEventListener('change', e => { S.showMA = e.target.checked; draw(); });
+document.getElementById('ckBox').addEventListener('change', e => { S.showBox = e.target.checked; draw(); });
+document.getElementById('ckChan').addEventListener('change', e => { S.showChan = e.target.checked; draw(); });
+window.addEventListener('resize', resize);
+
+/* ---------- 页面文字 / 表格 ---------- */
+function initPage(){
+  const last = D.last, up = last.chg >= 0;
+  document.getElementById('sumline').textContent = 'MA5 / MA10 / MA20 日线 · ' + N + ' 根日K · 共识别 ' + SHAPES.length + ' 处';
+  document.getElementById('subline').textContent =
+    '日K线 · 前复权 · 数据截至 ' + D.asof + ' · 共 ' + N + ' 根 · MA5/10/20 识别价托与价压';
+  document.getElementById('quote').innerHTML =
+    '<div class="px ' + (up ? 'up' : 'dn') + '">' + last.c.toFixed(2) +
+    '<span>' + (up ? '+' : '') + last.chg.toFixed(2) + '%</span></div>' +
+    '<div class="meta">高 ' + last.h.toFixed(2) + ' · 低 ' + last.l.toFixed(2) + ' · 量 ' + (last.v / 1e4).toFixed(2) + '万手</div>';
+
+  // KPI
+  const tuo = SHAPES.filter(s => s.type === 'tuo'), ya = SHAPES.filter(s => s.type === 'ya');
+  const avg = (arr, f) => arr.length ? arr.reduce((a, b) => a + f(b), 0) / arr.length : 0;
+  const tuoUp = avg(tuo, s => s.stats.up), tuoDn = avg(tuo, s => s.stats.dn);
+  const yaUp = avg(ya, s => s.stats.up), yaDn = avg(ya, s => s.stats.dn);
+  const tuoLive = tuo.filter(s => !s.stats.broken).length, yaLive = ya.filter(s => !s.stats.broken).length;
+  const lastIdx = N - 1;
+  const m5 = MA[5][lastIdx], m10 = MA[10][lastIdx], m20 = MA[20][lastIdx];
+  const align = m5 > m10 && m10 > m20 ? '多头排列' : (m5 < m10 && m10 < m20 ? '空头排列' : '交织 / 粘合');
+  const alignCls = m5 > m10 && m10 > m20 ? 'up' : (m5 < m10 && m10 < m20 ? 'dn' : '');
+  document.getElementById('kpis').innerHTML =
+    '<div class="kpi"><div class="k">识别形态</div><div class="v">' + SHAPES.length + ' 处</div><div class="s">价托 ' + tuo.length + ' 处 · 价压 ' + ya.length + ' 处（' + B[0][0].slice(0,7) + ' 至 ' + D.asof + '，' + N + ' 根日K）</div></div>' +
+    '<div class="kpi"><div class="k">价托之后 20 日</div><div class="v up">+' + tuoUp.toFixed(1) + '% / ' + tuoDn.toFixed(1) + '%</div><div class="s">平均最大涨 / 平均最大跌 · ' + tuo.length + ' 次中 ' + tuoLive + ' 次未被反向打破</div></div>' +
+    '<div class="kpi"><div class="k">价压之后 20 日</div><div class="v dn">-' + Math.abs(yaDn).toFixed(1) + '% / +' + yaUp.toFixed(1) + '%</div><div class="s">平均最大跌 / 平均最大反弹 · ' + ya.length + ' 次中 ' + yaLive + ' 次未被反向打破</div></div>' +
+    '<div class="kpi"><div class="k">' + D.asof.slice(5) + ' 收盘均线</div><div class="v ' + alignCls + '">' + align + '</div><div class="s">MA5 ' + m5.toFixed(2) + ' · MA10 ' + m10.toFixed(2) + ' · MA20 ' + m20.toFixed(2) + '</div></div>';
+
+  // 表格
+  const REASON = {alive:'延续', break:'已破', reverse:'三线反转'};
+  let rows = '';
+  for (const sh of SHAPES){
+    const fin = sh.e, base = B[fin][4];
+    const pts = sh.pts.map(p => B[p[0]][0].slice(5) + ' ' + p[2]).join(' → ');
+    const st = sh.stats, bx = sh.box;
+    const clsU = st.up >= 0 ? 'up' : 'dn';
+    const live = bx.reason === 'alive';
+    rows += '<tr>' +
+      '<td><span class="badge ' + sh.type + '">' + sh.label + '</span></td>' +
+      '<td>' + B[fin][0] + '</td>' +
+      '<td class="mono">' + pts + '</td>' +
+      '<td class="r">' + base.toFixed(2) + '</td>' +
+      '<td class="r ' + clsU + '">+' + st.up.toFixed(1) + '%</td>' +
+      '<td class="r dn">' + st.dn.toFixed(1) + '%</td>' +
+      '<td class="r ' + (st.c20 >= 0 ? 'up' : 'dn') + '">' + (st.c20 >= 0 ? '+' : '') + st.c20.toFixed(1) + '%</td>' +
+      '<td class="mono">' + bx.bot.toFixed(2) + ' – ' + bx.top.toFixed(2) + '</td>' +
+      '<td>' + B[bx.e][0].slice(2) + '</td>' +
+      '<td>' + (live ? '<span class="tag-live">' + REASON.alive + '</span>' : '<span class="tag-off">' + REASON[bx.reason] + '</span>') + '</td>' +
+      '</tr>';
+  }
+  document.getElementById('tbody').innerHTML = rows;
+
+  // 缠论中枢表
+  if (D.chan && D.chan.zs){
+    const LV = {none:'延伸中', up:'向上离开', dn:'向下离开'};
+    let zrows = '';
+    D.chan.zs.forEach((z, k) => {
+      const w = (z.zg / z.zd - 1) * 100;
+      zrows += '<tr>' +
+        '<td>' + (k + 1) + '</td>' +
+        '<td>' + B[z.s][0] + '</td>' +
+        '<td>' + B[z.e][0] + '</td>' +
+        '<td class="r">' + z.zd.toFixed(2) + '</td>' +
+        '<td class="r">' + z.zg.toFixed(2) + '</td>' +
+        '<td class="r">' + w.toFixed(1) + '%</td>' +
+        '<td class="r">' + z.n + '</td>' +
+        '<td>' + (z.leave === 'none' ? '<span class="tag-live">' + LV.none + '</span>' : '<span class="tag-off">' + LV[z.leave] + '</span>') + '</td>' +
+        '</tr>';
+    });
+    document.getElementById('zsBody').innerHTML = zrows;
+  }
+
+  document.getElementById('foot').innerHTML =
+    '数据：前复权日K（' + B[0][0] + ' 至 ' + D.asof + '，共 ' + N + ' 根）· 均线 = 收盘价简单移动平均（MA5 / MA10 / MA20）<br>' +
+    '形态识别：MA5↑MA10、MA5↑MA20、MA10↑MA20 三个金叉在相邻 20 个交易日内凑齐 → 价托；三个死叉同理 → 价压。每个形态只保留最后一段连续的三个交叉点。<br>' +
+    '箱体：上沿 / 下沿 = 三角三个交叉价的最高 / 最低，从第一个交叉点向右延伸，到收盘跌破下沿（价托）/ 涨破上沿（价压）或三线反转为止；延续中的带子画到最新一根。';
+}
+
+function boot(){
+  S.start = Math.max(0, N - 250); S.end = N - 1;
+  initPage();
+  resize();
+  // 若初始宽度下 250 根太密（窗口很窄），也不改区间，保持行为一致
+}
+boot();
+</script>
+</body>
+</html>
