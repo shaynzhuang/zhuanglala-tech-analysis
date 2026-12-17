@@ -57,6 +57,11 @@ def fetch_tencent(sym, start, end, count=640):
         raise RuntimeError('%s 日K为空（停牌 / 代码不存在 / 区间不对）' % sym)
     bars = [dict(d=r[0], o=float(r[1]), c=float(r[2]), h=float(r[3]), l=float(r[4]), v=float(r[5]))
             for r in rows]
+    # 腾讯接口对科创板（688/689）返回的成交量单位是「股」，其余板块是「手」；统一换算成「手」
+    kcb = sym.startswith('sh68')
+    if kcb:
+        for b in bars:
+            b['v'] /= 100.0
     qt = (node.get('qt') or {}).get(sym)
     name = (qt[1] if qt and len(qt) > 1 and qt[1] else '')
     snap = None
@@ -66,7 +71,7 @@ def fetch_tencent(sym, start, end, count=640):
             sd = '%s-%s-%s' % (ds[:4], ds[4:6], ds[6:8])
             try:
                 snap = dict(d=sd, o=float(qt[5]), c=float(qt[3]), h=float(qt[33]),
-                            l=float(qt[34]), v=float(qt[6]))
+                            l=float(qt[34]), v=float(qt[6]) / (100.0 if kcb else 1.0))
             except (TypeError, ValueError):
                 snap = None
     return name, bars, snap
