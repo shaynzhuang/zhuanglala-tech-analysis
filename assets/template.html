@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>__NAME__ __CODE__ · 日K线 · 价托/价压标注</title>
+<title>__NAME__ __CODE__ · 日K线 · 价托/价压 + 缠论中枢 + MACD</title>
 <style>
 :root{
   --bg:#0b0e14; --card:#0f131b; --card2:#121823; --line:#1c2432; --txt:#e6e9ef; --sub:#8b93a7;
@@ -75,6 +75,9 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .badge{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:4px;line-height:1.7}
 .badge.tuo{color:var(--up);background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35)}
 .badge.ya{color:var(--dn);background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35)}
+.badge.sup{color:#facc15;background:rgba(250,204,21,.10);border:1px solid rgba(250,204,21,.45)}
+.badge.res{color:#fb923c;background:rgba(251,146,60,.10);border:1px solid rgba(251,146,60,.45)}
+.tag-warn{color:#f0abfc;font-size:11.5px}
 .tag-off{color:#6b7a91;font-size:11.5px}
 .tag-live{color:#8fa4c0;font-size:11.5px}
 .note{font-size:12px;color:#6b7689;line-height:1.8;margin-top:10px}
@@ -114,6 +117,8 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <option value="full">箱体·全程</option>
       </select>
       <label style="color:#f59e0b"><input type="checkbox" id="ckChan" checked><i></i><span>缠论中枢</span></label>
+      <label style="color:#facc15"><input type="checkbox" id="ckCombo" checked><i></i><span>共振区</span></label>
+      <label style="color:#f472b6"><input type="checkbox" id="ckMacd" checked><i></i><span>MACD</span></label>
       <label id="lvLbl" style="display:none;color:#fbbf24"><input type="checkbox" id="ckLv" checked><i></i><span>观察价位</span></label>
     </div>
     <div class="hint">滚轮缩放 · 按住拖动平移 · 悬停看数值</div>
@@ -134,12 +139,56 @@ tr:hover td{background:rgba(255,255,255,.02)}
     <span><span class="sq" style="background:rgba(34,197,94,.09);border-top:1px dashed rgba(34,197,94,.6);border-bottom:1px dashed rgba(34,197,94,.6)"></span>箱体（价压带）· 同上，涨破上沿或三线反转才结束</span>
     <span><i style="background:#f59e0b"></i>缠论笔 · 合并K线后的顶/底分型连线</span>
     <span><span class="sq" style="background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.9)"></span>缠论中枢 · 连续三笔重叠区间 [ZD, ZG]（蓝框）</span>
+    <span><span class="sq" style="background:rgba(250,204,21,.14);border:1px dashed rgba(250,204,21,.95)"></span>共振区 · 缠论中枢 × 价托/价压落在同一价格带（金色斜纹带；只给仍有效的带子贴标签，淡色的是历史）</span>
+    <span><span class="sq" style="background:transparent;border:1px solid rgba(240,171,252,.9);color:#f0abfc;font-size:9px;line-height:9px;text-align:center">背</span>背驰 · 笔端点价格新高/新低但 DIF 没跟上（动能减弱提示）</span>
+    <span><i style="background:#e2e8f0"></i>MACD · DIF（白）</span>
+    <span><i style="background:#fbbf24"></i>MACD · DEA（黄）</span>
+    <span><span class="sq" style="background:rgba(239,68,68,.7)"></span>MACD 红柱（DIF 在 DEA 上方）<span class="sq" style="background:rgba(34,197,94,.7);margin-left:10px"></span>绿柱（下方）</span>
     <span id="lvLeg" style="display:none"><i style="background:#fb7185"></i>观察价位 · 压力 / 支撑 / 止损水平线与观望区间带（可关闭）</span>
   </div>
 
   <div class="card">
     <h2>这张图在说什么 <small id="sumline">MA5 / MA10 / MA20 日线</small></h2>
     <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="card">
+    <h2>三合一怎么看 <small>缠论中枢 × 价托价压 × MACD：各管一段，合起来看共振</small></h2>
+    <div class="tblwrap">
+      <table style="min-width:860px">
+        <thead><tr><th style="width:96px">维度</th><th style="width:38%">现在的状态</th><th>白话含义（它负责回答什么）</th></tr></thead>
+        <tbody id="triBody"></tbody>
+      </table>
+    </div>
+    <div class="howto" style="margin-top:12px">
+      <div class="how">
+        <div class="h"><span class="dot" style="background:#60a5fa"></span>缠论中枢 · 定「位置」</div>
+        <p>价格自己反复成交出来的区间。价格<b>在中枢里 = 震荡</b>；<b>站上上沿 = 走强</b>；<b>跌破下沿 = 走弱</b>；离开中枢的那一笔如果 MACD <b>背驰</b>，说明这段行情的动能在减弱，可能要走反方向。</p>
+      </div>
+      <div class="how">
+        <div class="h"><span class="dot" style="background:var(--up)"></span>价托 / 价压 · 定「价位」</div>
+        <p>三条均线交叉围出的成本密集带。价托 = 回踩有支撑，价压 = 反弹遇压力。它比中枢具体 —— 直接给出一条<b>上下沿明确的带子</b>，适合当支撑/压力的精确价位用。</p>
+      </div>
+      <div class="how">
+        <div class="h"><span class="dot" style="background:#f472b6"></span>MACD · 定「动能」</div>
+        <p>DIF 在 DEA 上方（金叉）= 短期动能偏强；在零轴上方 = 中期偏强；红柱放大 = 上涨在加速、缩短 = 动能在减弱。它<b>不告诉你价位</b>，只回答「这段走势还有没有力」。</p>
+      </div>
+    </div>
+    <div class="note">
+      <b>合起来的三条规则：</b>① <b>共振</b> —— 中枢的上下沿和托/压带落在同一个价格带（图上金色斜纹带），两个理由指向同一处，支撑/压力更硬，值得重点盯；只有一个工具指到 = 单腿，可信度打折。② <b>分工</b> —— 中枢回答「现在在什么位置」，托/压回答「具体盯哪个价」，MACD 回答「有没有力过去」：价格到了带子边沿，还要看 MACD 是金叉红柱（有力）还是死叉绿柱（没力）。③ <b>背驰</b> —— 顶/底背驰只说明动能减弱，不单独当买卖信号，要等价格自己给出确认（跌破/站上中枢或托压带）。<br>
+      <b>局限：</b>三个都是事后确认的指标（托/压要等第三个交叉、中枢要等三笔走完、背驰要等笔走完），越晚确认越准但越滞后；MACD 在横盘震荡里会反复金叉死叉，信号噪音大。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>共振区 · 缠论中枢 × 价托/价压 <small>两个工具落在同一个价格带里 → 支撑/压力更硬</small></h2>
+    <div class="tblwrap">
+      <table style="min-width:900px">
+        <thead><tr><th>类型</th><th class="r">重叠区间</th><th>缠论中枢</th><th>价托 / 价压</th><th class="r">重叠占比</th><th>状态</th></tr></thead>
+        <tbody id="comboBody"></tbody>
+      </table>
+    </div>
+    <div class="note" id="comboNote"></div>
   </div>
 
   <div class="card">
@@ -226,15 +275,17 @@ const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const wrap = document.getElementById('wrap');
 const tip = document.getElementById('tip');
-const H = 640;
+const H = 800;
 let W = 0, DPR = 1;
 
-const S = {start:0, end:N-1, hover:-1, mx:0, my:0, drag:null, showTuo:true, showYa:true, showMA:true, showBox:true, showChan:true, showLv:true, boxMode:'near'};
+const S = {start:0, end:N-1, hover:-1, mx:0, my:0, drag:null, showTuo:true, showYa:true, showMA:true, showBox:true, showChan:true, showLv:true, showMacd:true, showCombo:true, boxMode:'near'};
 
 function layout(){
-  const padL = 10, padR = 60, priceTop = 26, xAxisH = 24, gap = 22, volH = 88;
-  const priceBot = H - xAxisH - gap - volH;
-  return {padL, padR, priceTop, priceBot, volTop:priceBot + gap, volBot:H - xAxisH, plotL:padL, plotR:W - padR};
+  const padL = 10, padR = 60, priceTop = 26, xAxisH = 24, gap = 22, volH = 84, macdH = 90, gap2 = 14;
+  const macdBot = H - xAxisH, macdTop = macdBot - macdH;
+  const volBot = macdTop - gap2, volTop = volBot - volH;
+  const priceBot = volTop - gap;
+  return {padL, padR, priceTop, priceBot, volTop, volBot, macdTop, macdBot, plotL:padL, plotR:W - padR};
 }
 function niceStep(raw){
   if (!(raw > 0)) return 1;
@@ -334,9 +385,9 @@ function draw(){
   for (let i = s; i <= e; i++){
     if (i % labStep !== 0) continue;
     const x = Math.round(xOf(i)) + 0.5;
-    ctx.strokeStyle = '#141b27'; ctx.beginPath(); ctx.moveTo(x, L.priceTop); ctx.lineTo(x, L.volBot); ctx.stroke();
+    ctx.strokeStyle = '#141b27'; ctx.beginPath(); ctx.moveTo(x, L.priceTop); ctx.lineTo(x, L.macdBot); ctx.stroke();
     ctx.fillStyle = C.axis; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillText(B[i][0].slice(5), x, L.volBot + 7);
+    ctx.fillText(B[i][0].slice(5), x, L.macdBot + 7);
   }
 
   // ---- 成交量 ----
@@ -351,6 +402,42 @@ function draw(){
     const cw = Math.max(1, Math.min(bw * 0.68, 14));
     ctx.fillStyle = up ? 'rgba(239,68,68,.55)' : 'rgba(34,197,94,.55)';
     ctx.fillRect(xOf(i) - cw / 2, L.volBot - h, cw, h);
+  }
+
+  // ---- MACD(12,26,9)：DIF / DEA 双线 + 红绿柱 ----
+  if (S.showMacd && D.macd){
+    const M = D.macd;
+    let mm = 0;
+    for (let i = s; i <= e; i++) mm = Math.max(mm, Math.abs(M.dif[i]), Math.abs(M.dea[i]), Math.abs(M.hist[i]));
+    mm = mm || 1;
+    const yM = v => L.macdTop + (mm - v) / (2 * mm) * (L.macdBot - L.macdTop);
+    ctx.fillStyle = '#0d1118'; ctx.fillRect(L.plotL, L.macdTop, L.plotR - L.plotL, L.macdBot - L.macdTop);
+    const y0 = Math.round(yM(0)) + 0.5;
+    ctx.strokeStyle = '#243044'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L.plotL, y0); ctx.lineTo(L.plotR, y0); ctx.stroke();
+    const cwm = Math.max(1, Math.min(bw * 0.55, 9));
+    for (let i = s; i <= e; i++){
+      const v = M.hist[i], y = yM(v);
+      ctx.fillStyle = v >= 0 ? 'rgba(239,68,68,.72)' : 'rgba(34,197,94,.72)';
+      ctx.fillRect(xOf(i) - cwm / 2, Math.min(y, y0), cwm, Math.max(1, Math.abs(y - y0)));
+    }
+    const mline = (arr, col, lw) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath(); let st = false;
+      for (let i = Math.max(0, s - 1); i <= e; i++){
+        const x = xOf(i), y = yM(arr[i]);
+        if (!st){ ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    mline(M.dea, '#fbbf24', 1.2); mline(M.dif, '#e2e8f0', 1.3);
+    ctx.font = '11px ui-monospace,Consolas,monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillStyle = '#6b7689';
+    ctx.fillText('MACD(12,26,9)  DIF ' + M.dif[e].toFixed(2) + '  DEA ' + M.dea[e].toFixed(2) + '  柱 ' + M.hist[e].toFixed(2), L.plotL + 6, L.macdTop + 4);
+    ctx.fillStyle = '#6b7689'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(mm.toFixed(1), L.plotR + 8, yM(mm) + 4);
+    ctx.fillText('0', L.plotR + 8, y0);
+    ctx.fillText((-mm).toFixed(1), L.plotR + 8, yM(-mm) - 4);
   }
 
   // ---- K 线 ----
@@ -403,6 +490,23 @@ function draw(){
       ctx.beginPath(); ctx.arc(xOf(p[0]), y, 2, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(245,158,11,.95)'; ctx.fill();
     }
+    // 背驰标签：笔端点价格新高/新低，但 DIF 没跟上
+    for (const dv of (CH.div || [])){
+      if (dv.i < s || dv.i > e) continue;
+      const y = yOf(dv.p); if (!isFinite(y)) continue;
+      const isTop = dv.type === '顶背驰';
+      ctx.font = '600 10px -apple-system,"Microsoft YaHei",sans-serif';
+      const txt = isTop ? '顶背驰' : '底背驰';
+      const tw = ctx.measureText(txt).width + 8, th = 15;
+      let tx = xOf(dv.i) - tw / 2, ty = isTop ? y - 14 : y + 14;
+      tx = Math.max(L.plotL + 2, Math.min(L.plotR - tw - 2, tx));
+      ty = Math.max(L.priceTop + 9, Math.min(L.priceBot - 9, ty));
+      roundRect(tx, ty - th / 2, tw, th, 3);
+      ctx.fillStyle = 'rgba(11,14,20,.9)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(240,171,252,.8)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#f0abfc'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, tx + 4, ty + 0.5);
+    }
     // 中枢：三笔重叠区间 [ZD, ZG] 画成蓝框，从第一笔起点延伸到最后一笔终点
     for (const z of CH.zs){
       if (z.e < s - 1 || z.s > e + 1) continue;
@@ -424,6 +528,45 @@ function draw(){
       ctx.fillStyle = 'rgba(11,14,20,.88)'; ctx.fill();
       ctx.strokeStyle = 'rgba(96,165,250,.75)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = '#93c5fd'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, tx + 5, ty + 0.5);
+    }
+  }
+
+  // ---- 共振区：缠论中枢 × 价托/价压 价格重叠（金色斜纹带）----
+  if (S.showCombo && S.showChan && (S.showTuo || S.showYa) && D.combo && D.combo.length){
+    for (const cb of D.combo){
+      const z = D.chan.zs[cb.zi], sh = SHAPES[cb.si];
+      if (!z || !sh) continue;
+      if (cb.kind === 'sup' && !S.showTuo) continue;
+      if (cb.kind === 'res' && !S.showYa) continue;
+      const sI = z.s, eI = z.leave === 'none' ? N - 1 : z.e;
+      if (eI < s || sI > e) continue;
+      const x1 = xOf(Math.max(sI, s)) - bw * 0.5, x2 = xOf(Math.min(eI, e)) + bw * 0.5;
+      if (x2 - x1 < 2) continue;
+      const yT = yOf(cb.top), yB = yOf(cb.bot);
+      if (!isFinite(yT) || !isFinite(yB)) continue;
+      const bh = Math.max(5, yB - yT), cy = (yT + yB) / 2, t = cy - bh / 2, b = cy + bh / 2;
+      const al = cb.alive ? 1 : 0.45;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x1, t, x2 - x1, bh); ctx.clip();
+      ctx.fillStyle = 'rgba(250,204,21,' + (0.10 * al).toFixed(2) + ')'; ctx.fillRect(x1, t, x2 - x1, bh);
+      ctx.strokeStyle = 'rgba(250,204,21,' + (0.32 * al).toFixed(2) + ')'; ctx.lineWidth = 1;
+      for (let xx = x1 - bh; xx < x2; xx += 8){ ctx.beginPath(); ctx.moveTo(xx, b); ctx.lineTo(xx + bh, t); ctx.stroke(); }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(250,204,21,' + (0.9 * al).toFixed(2) + ')'; ctx.lineWidth = cb.alive ? 1.3 : 1; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(x1, t + 0.5); ctx.lineTo(x2, t + 0.5); ctx.moveTo(x1, b - 0.5); ctx.lineTo(x2, b - 0.5); ctx.stroke();
+      // 历史共振只画带不贴标签（避免图上堆字），表格里能查到
+      if (!cb.alive) continue;
+      const txt = (cb.kind === 'sup' ? '共振支撑 ' : '共振压力 ') + cb.bot.toFixed(2) + '–' + cb.top.toFixed(2);
+      ctx.font = '600 10px -apple-system,"Microsoft YaHei",sans-serif';
+      const tw = ctx.measureText(txt).width + 10, th = 16;
+      let tx = Math.max(L.plotL + 2, x2 - tw - 4), ty = t - 10;
+      if (ty < L.priceTop + 9) ty = b + 10;
+      ty = Math.max(L.priceTop + 9, Math.min(L.priceBot - 9, ty));
+      roundRect(tx, ty - th / 2, tw, th, 4);
+      ctx.fillStyle = 'rgba(11,14,20,.9)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(250,204,21,.85)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#fde047'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(txt, tx + 5, ty + 0.5);
     }
   }
@@ -464,7 +607,7 @@ function draw(){
     let tx = bx2 + 4;
     if (tx + tw > L.plotR) tx = Math.max(L.plotL + 2, bx2 - tw - 4);
     let ty = sh.type === 'tuo' ? byB + 11 : byT - 11;
-    ty = Math.max(L.priceTop + 10, Math.min(L.volBot - 12, ty));
+    ty = Math.max(L.priceTop + 10, Math.min(L.priceBot - 10, ty));
     roundRect(tx, ty - th / 2, tw, th, 4);
     ctx.fillStyle = 'rgba(11,14,20,.9)'; ctx.fill();
     ctx.strokeStyle = 'rgba(' + rgb + ',.8)'; ctx.lineWidth = 1; ctx.stroke();
@@ -588,6 +731,16 @@ function tipHTML(i){
   if (hz){
     html += '<div class="tr"><span>中枢</span><b style="color:#93c5fd">' + hz.zd.toFixed(2) + '–' + hz.zg.toFixed(2) + ' · ' + hz.n + '笔</b></div>';
   }
+  if (S.showCombo && D.combo){
+    const hc = D.combo.find(c => c.t_overlap && i >= c.s && i <= c.e);
+    if (hc){
+      html += '<div class="tr"><span>共振</span><b style="color:#fde047">' + (hc.kind === 'sup' ? '共振支撑 ' : '共振压力 ') + hc.bot.toFixed(2) + '–' + hc.top.toFixed(2) + '</b></div>';
+    }
+  }
+  if (S.showMacd && D.macd){
+    const M = D.macd;
+    html += '<div class="tr"><span>MACD</span><b>DIF ' + M.dif[i].toFixed(2) + '</b><span>DEA</span><b>' + M.dea[i].toFixed(2) + '</b><span>柱</span><b class="' + (M.hist[i] >= 0 ? 'up' : 'dn') + '">' + M.hist[i].toFixed(2) + '</b></div>';
+  }
   return html;
 }
 function showTip(i, mx, my){
@@ -664,15 +817,96 @@ document.getElementById('ckMa').addEventListener('change', e => { S.showMA = e.t
 document.getElementById('ckBox').addEventListener('change', e => { S.showBox = e.target.checked; draw(); });
 document.getElementById('boxMode').addEventListener('change', e => { S.boxMode = e.target.value; draw(); });
 document.getElementById('ckChan').addEventListener('change', e => { S.showChan = e.target.checked; draw(); });
+document.getElementById('ckCombo').addEventListener('change', e => { S.showCombo = e.target.checked; draw(); });
+document.getElementById('ckMacd').addEventListener('change', e => { S.showMacd = e.target.checked; draw(); });
 document.getElementById('ckLv').addEventListener('change', e => { S.showLv = e.target.checked; draw(); });
 window.addEventListener('resize', resize);
+
+/* ---------- 三合一 + 共振区 看板 ---------- */
+function initTri(){
+  const tb = document.getElementById('triBody'); if (!tb) return;
+  const i = N - 1, px = B[i][4];
+  const rows = [];
+  const zs = (D.chan && D.chan.zs) || [];
+  const lz = zs[zs.length - 1];
+  const LVn = {none:'延伸中', up:'向上离开', dn:'向下离开'};
+  let zTxt = '暂无中枢';
+  if (lz){
+    const pos = px > lz.zg ? '现价在中枢上沿 ' + lz.zg.toFixed(2) + ' 之上' : (px < lz.zd ? '现价在中枢下沿 ' + lz.zd.toFixed(2) + ' 之下' : '现价还在中枢区间里');
+    zTxt = '最近中枢 #' + zs.length + '：' + lz.zd.toFixed(2) + '–' + lz.zg.toFixed(2) + '（' + lz.n + '笔 · ' + LVn[lz.leave] + ' · ' + B[lz.s][0].slice(5) + '→' + B[lz.e][0].slice(5) + '）· ' + pos;
+    const divs = (D.chan.div || []);
+    const dv = divs[divs.length - 1];
+    if (dv) zTxt += ' · 最近背驰：' + dv.type + ' ' + dv.d.slice(5) + ' @' + dv.p.toFixed(2) + (i - dv.i > 15 ? '（较早）' : '');
+  }
+  rows.push(['缠论中枢', zTxt, '价格自己反复成交出来的区间：在中枢里 = 震荡；站上上沿 = 走强；跌破下沿 = 走弱。背驰 = 价格创新高/新低但 DIF 没跟上，说明这段行情动能在减弱。']);
+  const alive = SHAPES.filter(s => s.box.reason === 'alive');
+  const aliveTuo = alive.filter(s => s.type === 'tuo'), aliveYa = alive.filter(s => s.type === 'ya');
+  let sTxt = '当前没有仍有效的托/压带（历史形态都已跌破/涨破或三线反转）';
+  if (alive.length){
+    sTxt = alive.map(s => s.label + ' ' + s.box.bot.toFixed(2) + '–' + s.box.top.toFixed(2) + '（' + B[s.e][0].slice(5) + ' 完成，仍延续）').join('；');
+  }
+  rows.push(['价托 / 价压', sTxt, '三条均线交叉围出的成本密集带：价托 = 回踩有支撑，价压 = 反弹遇压力。只列还「延续」的带子；已破的带子不再当支撑/压力用。']);
+  const M = D.macd;
+  let mTxt = '—';
+  if (M){
+    const mc = M.cross.length ? M.cross[M.cross.length - 1] : null;
+    const grow = Math.abs(M.hist[i]) >= Math.abs(M.hist[i - 1]) ? '柱体放大' : '柱体缩短';
+    mTxt = 'DIF ' + M.dif[i].toFixed(2) + ' / DEA ' + M.dea[i].toFixed(2) + ' / 柱 ' + M.hist[i].toFixed(2) + '（' + (M.hist[i] >= 0 ? '红柱' : '绿柱') + ' · ' + grow + '）· DIF 在零轴' + (M.dif[i] >= 0 ? '上方' : '下方');
+    if (mc) mTxt += ' · 最近' + (mc.kind === 'g' ? '金叉 ' : '死叉 ') + mc.d.slice(5);
+  }
+  rows.push(['MACD', mTxt, 'DIF 在 DEA 上方（金叉）= 短期动能偏强；零轴上方 = 中期偏强；红柱放大 = 上涨在加速，缩短 = 动能在减弱。它不告诉你价位，只回答「还有没有力」。']);
+  const cb = D.combo || [];
+  const aliveCb = cb.filter(c => c.alive);
+  let cTxt = '当前没有有效的共振区（中枢和托/压带没有落在同一个价格带里）';
+  if (aliveCb.length){
+    cTxt = aliveCb.map(c => (c.kind === 'sup' ? '共振支撑 ' : '共振压力 ') + c.bot.toFixed(2) + '–' + c.top.toFixed(2) + '（中枢#' + (c.zi + 1) + ' × ' + (c.sh_type === 'tuo' ? '价托 ' : '价压 ') + B[c.sh_end][0].slice(5) + ' 完成，重叠 ' + c.ratio + '%）').join('；');
+  }
+  rows.push(['共振区', cTxt, '中枢的区间和托/压带落在同一个价位 → 两个理由指向同一处，支撑/压力更硬；没有共振 = 只有单一工具指到，可信度要打折。']);
+  const bull = [], bear = [];
+  if (M){
+    if (M.hist[i] >= 0) bull.push('MACD 红柱'); else bear.push('MACD 绿柱');
+    if (M.cross.length){ const mc = M.cross[M.cross.length - 1]; if (mc.kind === 'g') bull.push('MACD 金叉'); else bear.push('MACD 死叉'); }
+    if (M.dif[i] >= 0) bull.push('DIF 在零轴上方'); else bear.push('DIF 在零轴下方');
+  }
+  if (lz){ if (px > lz.zg) bull.push('站上中枢上沿'); else if (px < lz.zd) bear.push('在中枢下沿之下'); }
+  if (aliveTuo.length) bull.push('价托带仍有效');
+  if (aliveYa.length) bear.push('价压带仍有效');
+  if (aliveCb.some(c => c.kind === 'sup')) bull.push('有共振支撑');
+  if (aliveCb.some(c => c.kind === 'res')) bear.push('有共振压力');
+  const bTxt = '偏多信号 ' + bull.length + ' 条' + (bull.length ? '（' + bull.join('、') + '）' : '') + ' vs 偏空信号 ' + bear.length + ' 条' + (bear.length ? '（' + bear.join('、') + '）' : '') + (aliveCb.length ? '；有 ' + aliveCb.length + ' 个有效共振区' : '；没有有效共振区，三个工具眼下没在同一价位合流');
+  rows.push(['合起来', bTxt, '把上面四行放在一起数：信号一致（偏多或偏空占多数）且落在共振区上 = 把握大；信号互相打架 = 多半是震荡，等价格自己选方向。这里只列事实，不替你做决定。']);
+  tb.innerHTML = rows.map(r => '<tr><td style="font-weight:600">' + r[0] + '</td><td style="white-space:normal">' + r[1] + '</td><td style="white-space:normal;color:#a9b2c3">' + r[2] + '</td></tr>').join('');
+}
+
+function initCombo(){
+  const tb = document.getElementById('comboBody'); if (!tb) return;
+  const cb = D.combo || [];
+  const note = document.getElementById('comboNote');
+  const aliveN = cb.filter(c => c.alive).length;
+  if (note) note.innerHTML = '<b>口径：</b>缠论中枢 [ZD, ZG] 与价托/价压箱体 [下沿, 上沿] 的<b>价格区间有重叠</b>就算共振区，重叠区间 = [max(下沿), min(上沿)]；重叠占比 = 重叠高度 ÷ 两者中较窄的那个带的宽度。' +
+    '<b>状态：</b>「仍有效」= 托/压带还在延续，且中枢是最后一个或仍在延伸；「历史」= 带子已破/三线反转，或中枢已离开。共 ' + cb.length + ' 个，其中仍有效 ' + aliveN + ' 个（按时间从近到远列，最多显示 14 个）。<br>' +
+    '<b>怎么用：</b>价格走到<b>仍有效</b>的共振区附近时，它是比单一工具更值得盯的支撑/压力位；但共振只说明「两个工具都指到这儿」，不保证一定守住/过不去 —— 还要看 MACD 动能和收盘是否真的站上/跌破。';
+  const list = cb.slice(0, 14);
+  tb.innerHTML = list.map(c => {
+    const kind = c.kind === 'sup' ? '共振支撑' : '共振压力';
+    const badge = c.kind === 'sup' ? 'sup' : 'res';
+    return '<tr>' +
+      '<td><span class="badge ' + badge + '">' + kind + '</span></td>' +
+      '<td class="r mono">' + c.bot.toFixed(2) + ' – ' + c.top.toFixed(2) + '</td>' +
+      '<td class="mono">中枢#' + (c.zi + 1) + ' ' + c.zs[0].toFixed(2) + '–' + c.zs[1].toFixed(2) + '</td>' +
+      '<td class="mono">' + (c.sh_type === 'tuo' ? '价托' : '价压') + ' ' + c.sh[0].toFixed(2) + '–' + c.sh[1].toFixed(2) + '（' + B[c.sh_end][0].slice(5) + ' 完成）</td>' +
+      '<td class="r">' + c.ratio + '%</td>' +
+      '<td>' + (c.alive ? '<span class="tag-live">仍有效</span>' : '<span class="tag-off">历史</span>') + '</td>' +
+      '</tr>';
+  }).join('');
+}
 
 /* ---------- 页面文字 / 表格 ---------- */
 function initPage(){
   const last = D.last, up = last.chg >= 0;
   document.getElementById('sumline').textContent = 'MA5 / MA10 / MA20 日线 · ' + N + ' 根日K · 共识别 ' + SHAPES.length + ' 处';
   document.getElementById('subline').textContent =
-    '日K线 · 前复权 · 数据截至 ' + D.asof + ' · 共 ' + N + ' 根 · MA5/10/20 识别价托与价压';
+    '日K线 · 前复权 · 数据截至 ' + D.asof + ' · 共 ' + N + ' 根 · MA5/10/20 价托价压 + 缠论中枢 + MACD(12,26,9)';
   document.getElementById('quote').innerHTML =
     '<div class="px ' + (up ? 'up' : 'dn') + '">' + last.c.toFixed(2) +
     '<span>' + (up ? '+' : '') + last.chg.toFixed(2) + '%</span></div>' +
@@ -738,6 +972,8 @@ function initPage(){
     document.getElementById('zsBody').innerHTML = zrows;
   }
 
+  initTri();
+  initCombo();
 
   // 观察价位（仅当 --levels 传入时显示）
   (function(){
