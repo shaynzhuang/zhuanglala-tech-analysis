@@ -346,6 +346,7 @@ def main():
     ap.add_argument('--from-json', default='', help='不用行情接口，读本地 JSON：[[date,o,h,l,c,v],...] 或 {"bars":[...]}')
     ap.add_argument('--no-snapshot', action='store_true', help='不追加当日盘中快照')
     ap.add_argument('--no-zs-page', action='store_true', help='不生成「缠论中枢逐个放大」的附加页面')
+    ap.add_argument('--levels', default='', help='观察价位 JSON：{"items":[{"k":"res|sup|stop|zone","p":价,"label":"图上标签","act":"做什么","why":"依据"}]}（zone 用 top/bot）')
     a = ap.parse_args()
 
     sym, disp = norm_code(a.code)
@@ -375,7 +376,14 @@ def main():
 
     tpl = open(TPL, encoding='utf-8').read()
     payload = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
-    html = tpl.replace('/*__DATA__*/', payload).replace('__NAME__', name).replace('__CODE__', disp)
+    lvjs = ''
+    if a.levels:
+        lv = json.load(open(a.levels, encoding='utf-8'))
+        if isinstance(lv, list):
+            lv = {'items': lv}
+        lvjs = 'const LVP = ' + json.dumps(lv, ensure_ascii=False, separators=(',', ':')) + ';'
+    html = (tpl.replace('/*__DATA__*/', payload).replace('/*__LEVELS__*/', lvjs)
+               .replace('__NAME__', name).replace('__CODE__', disp))
 
     out = a.out or ('%s_价托价压K线图.html' % name)
     out = os.path.abspath(out)
