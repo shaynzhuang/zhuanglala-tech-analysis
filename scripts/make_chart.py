@@ -217,9 +217,36 @@ def build(bars, ma5, ma10, ma20, tuo, ya, warmup=60):
     return shapes
 
 
-def chan_build(bars):
+def ema(vals, k):
+    out = []
+    a = vals[0]
+    for i, v in enumerate(vals):
+        a = v if i == 0 else a + (v - a) * (2.0 / (k + 1))
+        out.append(a)
+    return out
+
+
+def macd_build(bars):
+    """MACD(12,26,9)，A股口径：DIF=EMA12-EMA26，DEA=EMA9(DIF)，柱=(DIF-DEA)*2。
+    返回 (dif, dea, hist, crosses)；crosses=[{i,d,kind:'g'金叉|'d'死叉',dif,dea}]"""
+    closes = [b['c'] for b in bars]
+    e12, e26 = ema(closes, 12), ema(closes, 26)
+    dif = [a - b for a, b in zip(e12, e26)]
+    dea = ema(dif, 9)
+    hist = [(a - b) * 2 for a, b in zip(dif, dea)]
+    crosses = []
+    for i in range(1, len(bars)):
+        if dif[i - 1] <= dea[i - 1] and dif[i] > dea[i]:
+            crosses.append(dict(i=i, d=bars[i]['d'], kind='g', dif=round(dif[i], 3), dea=round(dea[i], 3)))
+        elif dif[i - 1] >= dea[i - 1] and dif[i] < dea[i]:
+            crosses.append(dict(i=i, d=bars[i]['d'], kind='d', dif=round(dif[i], 3), dea=round(dea[i], 3)))
+    return dif, dea, hist, crosses
+
+
+def chan_build(bars, dif=None, hist=None):
     """缠论中枢（简化日线笔级别）：
-    包含关系处理 → 分型 → 笔（顶底交替，合并K线间隔>=4）→ 连续三笔重叠成中枢 + 延伸"""
+    包含关系处理 → 分型 → 笔（顶底交替，合并K线间隔>=4）→ 连续三笔重叠成中枢 + 延伸
+    传入 dif/hist 时顺带识别笔端点上的 MACD 背驰（价格新高/新低，但 DIF 或柱面积没跟上）"""
     n = len(bars)
     merged = []
     trend = 1
@@ -300,11 +327,53 @@ def chan_build(bars):
                        zd=round(zd, 2), zg=round(zg, 2), n=k - j, leave=leave))
         j = k
 
+    div = []
+    if dif is not None and hist is not None:
+        for t in range(2, len(strokes)):
+            a, b = strokes[t], strokes[t - 2]
+            d_up = a['p2'] > a['p1']
+            if d_up != (b['p2'] > b['p1']):
+                continue
+            area = sum(hist[a['i1']:a['i2'] + 1])
+            area0 = sum(hist[b['i1']:b['i2'] + 1])
+            # 背驰只看 DIF：价格新高/新低，DIF 没跟上（柱面积只作参考，不单独触发）
+            if d_up and a['p2'] > b['p2'] and dif[a['i2']] < dif[b['i2']]:
+                div.append(dict(t=t, i=a['i2'], d=bars[a['i2']]['d'], type='顶背驰', p=a['p2'], p0=b['p2'],
+                                dif=round(dif[a['i2']], 2), dif0=round(dif[b['i2']], 2),
+                                area=round(area, 1), area0=round(area0, 1)))
+            elif (not d_up) and a['p2'] < b['p2'] and dif[a['i2']] > dif[b['i2']]:
+                div.append(dict(t=t, i=a['i2'], d=bars[a['i2']]['d'], type='底背驰', p=a['p2'], p0=b['p2'],
+                                dif=round(dif[a['i2']], 2), dif0=round(dif[b['i2']], 2),
+                                area=round(area, 1), area0=round(area0, 1)))
+
     return dict(bi=[[p['i'], round(p['price'], 2), p['type']] for p in points],
-                zs=zs, merged_n=m, fractal_n=len(fractals))
+                zs=zs, div=div, merged_n=m, fractal_n=len(fractals))
 
 
-def final_payload(code_disp, name, bars, ma5, ma10, ma20, shapes):
+def combo_build(chan, shapes):
+    """缠论中枢 × 价托/价压箱体：价格区间重叠 → 共振区（托=共振支撑，压=共振压力）。
+    同时重叠的时段 s..e = 两者时间区间的交集；alive=两边都还没失效"""
+    out = []
+    for zi, z in enumerate(chan['zs']):
+        for si, sh in enumerate(shapes):
+            b = sh['box']
+            lo, hi = max(z['zd'], b['bot']), min(z['zg'], b['top'])
+            if hi - lo <= 0.005:
+                continue
+            w = min(z['zg'] - z['zd'], b['top'] - b['bot'])
+            s, e = max(z['s'], sh['s']), min(z['e'], b['e'])
+            out.append(dict(kind='sup' if sh['type'] == 'tuo' else 'res', bot=round(lo, 2), top=round(hi, 2),
+                            ratio=int(round((hi - lo) / w * 100)), zi=zi, si=si,
+                            zs=[z['zd'], z['zg']], sh=[b['bot'], b['top']], sh_type=sh['type'], sh_end=sh['e'],
+                            s=s, e=e, t_overlap=e >= s,
+                            alive=(b['reason'] == 'alive' and (z['leave'] == 'none' or zi == len(chan['zs']) - 1))))
+    out.sort(key=lambda x: (-int(x['alive']), -x['e']))
+    return out
+
+
+def final_payload(code_disp, name, bars, ma5, ma10, ma20, shapes, macd=None):
+    dif, dea, hist, mcross = macd if macd else (None, None, None, [])
+    chan = chan_build(bars, dif, hist)
     return dict(
         code=code_disp, name=name, asof=bars[-1]['d'],
         last=dict(o=bars[-1]['o'], h=bars[-1]['h'], l=bars[-1]['l'], c=bars[-1]['c'],
@@ -314,7 +383,10 @@ def final_payload(code_disp, name, bars, ma5, ma10, ma20, shapes):
         ma10=[None if v is None else round(v, 2) for v in ma10],
         ma20=[None if v is None else round(v, 2) for v in ma20],
         shapes=shapes,
-        chan=chan_build(bars),
+        chan=chan,
+        macd=dict(dif=[round(v, 3) for v in dif], dea=[round(v, 3) for v in dea],
+                  hist=[round(v, 3) for v in hist], cross=mcross) if dif else None,
+        combo=combo_build(chan, shapes),
     )
 
 
@@ -347,6 +419,7 @@ def main():
     ap.add_argument('--no-snapshot', action='store_true', help='不追加当日盘中快照')
     ap.add_argument('--no-zs-page', action='store_true', help='不生成「缠论中枢逐个放大」的附加页面')
     ap.add_argument('--levels', default='', help='观察价位 JSON：{"items":[{"k":"res|sup|stop|zone","p":价,"label":"图上标签","act":"做什么","why":"依据"}]}（zone 用 top/bot）')
+    ap.add_argument('--view', type=int, default=250, help='默认显示最近 N 根（默认 250；60=近三月 120=近半年 0=全部）')
     a = ap.parse_args()
 
     sym, disp = norm_code(a.code)
@@ -372,7 +445,8 @@ def main():
 
     ma5, ma10, ma20, tuo, ya, _ = detect(bars, a.warmup)
     shapes = build(bars, ma5, ma10, ma20, tuo, ya, a.warmup)
-    data = final_payload(disp, name, bars, ma5, ma10, ma20, shapes)
+    macd = macd_build(bars)
+    data = final_payload(disp, name, bars, ma5, ma10, ma20, shapes, macd)
 
     tpl = open(TPL, encoding='utf-8').read()
     payload = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
@@ -384,6 +458,12 @@ def main():
         lvjs = 'const LVP = ' + json.dumps(lv, ensure_ascii=False, separators=(',', ':')) + ';'
     html = (tpl.replace('/*__DATA__*/', payload).replace('/*__LEVELS__*/', lvjs)
                .replace('__NAME__', name).replace('__CODE__', disp))
+    if a.view != 250:
+        boot_new = 'S.start = 0;' if a.view <= 0 else 'S.start = Math.max(0, N - %d);' % a.view
+        html = html.replace('S.start = Math.max(0, N - 250);', boot_new)
+        if a.view in (0, 60, 120, 250):
+            html = html.replace('data-n="250" class="on"', 'data-n="250"')
+            html = html.replace('data-n="%d">' % a.view, 'data-n="%d" class="on">' % a.view, 1)
 
     out = a.out or ('%s_价托价压K线图.html' % name)
     out = os.path.abspath(out)
@@ -423,6 +503,24 @@ def main():
         print('- %s 完成 %s | %s | 箱体 %.2f-%.2f 延伸至 %s (%s) | 后20日 涨%.1f%% 跌%.1f%% 收%.1f%% %s' % (
             s['label'], bars[s['e']]['d'], pts, b['bot'], b['top'], b['end_d'], REASON[b['reason']],
             st['up'], st['dn'], st['c20'], '已失效' if st['broken'] else '未破'))
+    # ---- MACD ----
+    dif, dea, hist, mc = macd
+    print('MACD(12,26,9): DIF %.3f  DEA %.3f  柱 %.3f (%s) | 零轴%s | 最近交叉: %s' % (
+        dif[-1], dea[-1], hist[-1], '红柱' if hist[-1] >= 0 else '绿柱',
+        '上方' if dif[-1] >= 0 else '下方',
+        ('%s %s' % (bars[mc[-1]['i']]['d'], '金叉' if mc[-1]['kind'] == 'g' else '死叉')) if mc else '无'))
+    for x in ch.get('div', [])[-4:]:
+        print('  %s %s | 价 %.2f vs 前 %.2f | DIF %.2f vs %.2f | 柱面积 %.1f vs %.1f' % (
+            x['type'], x['d'], x['p'], x['p0'], x['dif'], x['dif0'], x['area'], x['area0']))
+    # ---- 共振区（中枢 × 价托/价压） ----
+    cb = data['combo']
+    alive_cb = [x for x in cb if x['alive']]
+    print('combo: 共振区 %d 个（当前有效 %d 个）' % (len(cb), len(alive_cb)))
+    for x in alive_cb[:8]:
+        print('  %s %.2f-%.2f | 中枢%d %.2f-%.2f × %s#%d %.2f-%.2f | 重叠 %d%%' % (
+            '共振支撑' if x['kind'] == 'sup' else '共振压力', x['bot'], x['top'], x['zi'] + 1,
+            x['zs'][0], x['zs'][1], '价托' if x['sh_type'] == 'tuo' else '价压', x['si'] + 1,
+            x['sh'][0], x['sh'][1], x['ratio']))
     print('HTML -> ' + out)
     if zs_out:
         print('ZS   -> ' + zs_out)
