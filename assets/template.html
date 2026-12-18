@@ -109,7 +109,12 @@ tr:hover td{background:rgba(255,255,255,.02)}
       <label style="color:var(--dn)"><input type="checkbox" id="ckYa" checked><i></i><span>价压</span></label>
       <label style="color:var(--ma10)"><input type="checkbox" id="ckMa" checked><i></i><span>均线</span></label>
       <label style="color:#60a5fa"><input type="checkbox" id="ckBox" checked><i></i><span>箱体</span></label>
+      <select id="boxMode" title="箱体虚线带的显示范围" style="background:#141b27;color:#93c5fd;border:1px solid #334155;border-radius:6px;padding:3px 6px;font-size:12px;font-family:inherit;cursor:pointer">
+        <option value="near" selected>箱体·近端</option>
+        <option value="full">箱体·全程</option>
+      </select>
       <label style="color:#f59e0b"><input type="checkbox" id="ckChan" checked><i></i><span>缠论中枢</span></label>
+      <label id="lvLbl" style="display:none;color:#fbbf24"><input type="checkbox" id="ckLv" checked><i></i><span>观察价位</span></label>
     </div>
     <div class="hint">滚轮缩放 · 按住拖动平移 · 悬停看数值</div>
   </div>
@@ -125,10 +130,11 @@ tr:hover td{background:rgba(255,255,255,.02)}
     <span><i style="background:var(--ma20)"></i>MA20</span>
     <span><span class="sq" style="background:rgba(239,68,68,.25);border:1px dashed rgba(239,68,68,.9)"></span>价托 · 三线低位金叉围成的三角（支撑区）</span>
     <span><span class="sq" style="background:rgba(34,197,94,.22);border:1px dashed rgba(34,197,94,.9)"></span>价压 · 三线高位死叉围成的三角（压力区）</span>
-    <span><span class="sq" style="background:rgba(239,68,68,.2);border-top:1.5px dashed rgba(239,68,68,.95);border-bottom:1.5px dashed rgba(239,68,68,.95)"></span>箱体（价托带）· 三角区间向右延伸的水平虚线带，跌破下沿或三线反转才结束</span>
-    <span><span class="sq" style="background:rgba(34,197,94,.2);border-top:1.5px dashed rgba(34,197,94,.95);border-bottom:1.5px dashed rgba(34,197,94,.95)"></span>箱体（价压带）· 同上，涨破上沿或三线反转才结束</span>
+    <span><span class="sq" style="background:rgba(239,68,68,.09);border-top:1px dashed rgba(239,68,68,.6);border-bottom:1px dashed rgba(239,68,68,.6)"></span>箱体（价托带）· 背景淡虚线，默认只显示靠近当前的 40 根；切「全程」看完整延伸。跌破下沿或三线反转才结束</span>
+    <span><span class="sq" style="background:rgba(34,197,94,.09);border-top:1px dashed rgba(34,197,94,.6);border-bottom:1px dashed rgba(34,197,94,.6)"></span>箱体（价压带）· 同上，涨破上沿或三线反转才结束</span>
     <span><i style="background:#f59e0b"></i>缠论笔 · 合并K线后的顶/底分型连线</span>
     <span><span class="sq" style="background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.9)"></span>缠论中枢 · 连续三笔重叠区间 [ZD, ZG]（蓝框）</span>
+    <span id="lvLeg" style="display:none"><i style="background:#fb7185"></i>观察价位 · 压力 / 支撑 / 止损水平线与观望区间带（可关闭）</span>
   </div>
 
   <div class="card">
@@ -149,7 +155,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
       </div>
       <div class="how">
         <div class="h"><span class="dot" style="background:#60a5fa"></span>怎么用 & 它的局限</div>
-        <p>图上把三角画成<b>一条水平虚线带（箱体）</b>：上沿取三个交叉价的最高、下沿取最低，从第一个交叉点一直向右画，直到<b>收盘跌破下沿（价托）/ 涨破上沿（价压）</b>或<b>三线反向排列</b>才结束 —— 带子覆盖的那段就是成本密集带，价格回到带子附近就是回踩支撑 / 反弹遇压的位置。用法：价托看<b>回踩不破下沿</b>，价压看<b>反弹过不去上沿</b>。但要注意：形态是<b>事后确认</b>的 —— 第三个交叉出来才知道托/压成立，通常已经晚 2~8 个交易日；三线粘合时也会反复交叉出假形态（表里状态不是「延续」的就是）。</p>
+        <p>图上把三角画成<b>一条水平虚线带（箱体）</b>：上沿取三个交叉价的最高、下沿取最低，从第一个交叉点一直向右画，直到<b>收盘跌破下沿（价托）/ 涨破上沿（价压）</b>或<b>三线反向排列</b>才结束 —— 带子覆盖的那段就是成本密集带，价格回到带子附近就是回踩支撑 / 反弹遇压的位置。用法：价托看<b>回踩不破下沿</b>，价压看<b>反弹过不去上沿</b>。带子画在<b>背景层</b>（不遮挡 K线、均线、缠论中枢），默认只显示<b>靠近当前的 40 根</b>以免长线糊住整张图，需要看完整延伸可切「箱体·全程」。但要注意：形态是<b>事后确认</b>的 —— 第三个交叉出来才知道托/压成立，通常已经晚 2~8 个交易日；三线粘合时也会反复交叉出假形态（表里状态不是「延续」的就是）。</p>
       </div>
     </div>
   </div>
@@ -191,11 +197,26 @@ tr:hover td{background:rgba(255,255,255,.02)}
     </div>
   </div>
 
+  <div class="card" id="lvCard" style="display:none">
+    <h2>观察价位 <small>人工标注 · 价位和触发条件同时满足才算</small></h2>
+    <div class="tblwrap">
+      <table style="min-width:760px">
+        <thead><tr><th>类型</th><th class="r">价位</th><th>做什么</th><th>依据</th></tr></thead>
+        <tbody id="lvBody"></tbody>
+      </table>
+    </div>
+    <div class="note">
+      <b>怎么用：</b>图上粉线 = 上方压力，绿线 = 下方支撑，红虚线 = 止损线，灰色带 = 观望区 / 低吸区。价格到位只是第一步，还要看触发条件（量能、收盘位置）是否同时满足。<br>
+      <b>提醒：</b>这是「到什么价、看到什么信号、对应做什么」的观察点，不是买卖指令；形态事后确认、均线粘合会出假信号，缠论笔为简化版，仓位和止损宽度按自己的承受度定。
+    </div>
+  </div>
+
   <div class="foot" id="foot"></div>
 </div>
 
 <script>
 const D = /*__DATA__*/;
+/*__LEVELS__*/
 const B = D.bars, N = B.length;
 const MA = {5: D.ma5, 10: D.ma10, 20: D.ma20};
 const SHAPES = D.shapes;
@@ -208,7 +229,7 @@ const tip = document.getElementById('tip');
 const H = 640;
 let W = 0, DPR = 1;
 
-const S = {start:0, end:N-1, hover:-1, mx:0, my:0, drag:null, showTuo:true, showYa:true, showMA:true, showBox:true, showChan:true};
+const S = {start:0, end:N-1, hover:-1, mx:0, my:0, drag:null, showTuo:true, showYa:true, showMA:true, showBox:true, showChan:true, showLv:true, boxMode:'near'};
 
 function layout(){
   const padL = 10, padR = 60, priceTop = 26, xAxisH = 24, gap = 22, volH = 88;
@@ -257,6 +278,44 @@ function draw(){
   lo -= span * 0.07; hi += span * 0.07;
   const yOf = p => L.priceTop + (hi - p) / (hi - lo) * (L.priceBot - L.priceTop);
   const yInv = y => hi - (y - L.priceTop) / (L.priceBot - L.priceTop) * (hi - lo);
+
+  // 箱体带画在背景层（K线/均线/中枢之前），细淡虚线，默认只显示靠近当前的 40 根，
+  // 避免长带盖住价格结构。S.boxMode: near=近端 / full=全程。
+  const drawBand = (sh, mode) => {
+    const b = sh.box;
+    if (b.e < s - 1 || sh.s > e + 1) return;
+    const rgb = sh.type === 'tuo' ? '239,68,68' : '34,197,94';
+    const endIdx = Math.min(b.e, e);
+    const startIdx = Math.max(sh.s, s, mode === 'near' ? endIdx - 39 : s);
+    const bx1 = xOf(startIdx) - bw * 0.5, bx2 = xOf(endIdx) + bw * 0.5;
+    if (bx2 - bx1 < 2) return;
+    const bh = Math.max(7, yOf(b.bot) - yOf(b.top));
+    const bcy = (yOf(b.bot) + yOf(b.top)) / 2;
+    const byT = bcy - bh / 2, byB = bcy + bh / 2;
+    if (!isFinite(byT) || !isFinite(byB)) return;
+    ctx.fillStyle = 'rgba(' + rgb + ',0.07)';
+    ctx.fillRect(bx1, byT, Math.max(2, bx2 - bx1), bh);
+    ctx.strokeStyle = 'rgba(' + rgb + ',0.5)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(bx1, byT); ctx.lineTo(bx2, byT);
+    ctx.moveTo(bx1, byB); ctx.lineTo(bx2, byB);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (b.reason !== 'alive'){
+      ctx.strokeStyle = 'rgba(' + rgb + ',0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(bx2, byT); ctx.lineTo(bx2, byB); ctx.stroke();
+    }
+  };
+  if (S.showBox){
+    for (const sh of SHAPES){
+      if (sh.type === 'tuo' && !S.showTuo) continue;
+      if (sh.type === 'ya' && !S.showYa) continue;
+      drawBand(sh, S.boxMode);
+    }
+  }
 
   // ---- 网格 + 价格轴 ----
   ctx.font = '11px ui-monospace,Consolas,monospace';
@@ -378,31 +437,12 @@ function draw(){
     const pts = sh.pts.map(p => ({x: xOf(p[0]), y: yOf(p[1])}));
     if (pts.some(p => !isFinite(p.y))) continue;
     const rgb = sh.type === 'tuo' ? '239,68,68' : '34,197,94';
+    // 箱体带已移到背景层绘制（drawBand），这里只画三角和标签，不再覆盖 K线/均线/中枢
+    // 用完整区间计算标签位置，保证标签仍贴在带子右端
     const bx1 = xOf(sh.s) - bw * 0.5, bx2 = xOf(b.e) + bw * 0.5;
-    // 带子很窄时给一个最小可见高度（7px），避免细成一条线
     const bh = Math.max(7, yOf(b.bot) - yOf(b.top));
     const bcy = (yOf(b.bot) + yOf(b.top)) / 2;
     const byT = bcy - bh / 2, byB = bcy + bh / 2;
-
-    // 箱体（水平支撑/压力带）：两条水平虚线 + 中间淡填充，从第一个交叉点延伸到失效日
-    if (S.showBox){
-      ctx.fillStyle = 'rgba(' + rgb + ',0.13)';
-      ctx.fillRect(bx1, byT, Math.max(2, bx2 - bx1), bh);
-      ctx.strokeStyle = 'rgba(' + rgb + ',0.95)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([6, 3]);
-      ctx.beginPath();
-      ctx.moveTo(bx1, byT); ctx.lineTo(bx2, byT);
-      ctx.moveTo(bx1, byB); ctx.lineTo(bx2, byB);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      // 左端封口；已失效的右端也封口，延续中的右端开放
-      ctx.strokeStyle = 'rgba(' + rgb + ',0.6)'; ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(bx1, byT); ctx.lineTo(bx1, byB);
-      if (b.reason !== 'alive'){ ctx.moveTo(bx2, byT); ctx.lineTo(bx2, byB); }
-      ctx.stroke();
-    }
 
     // 三角轮廓
     ctx.beginPath();
@@ -442,6 +482,65 @@ function draw(){
     ctx.fillStyle = '#fff'; ctx.font = '600 11px ui-monospace,Consolas,monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(lastC.toFixed(2), L.plotR + 28, y + 0.5);
+  }
+
+  // ---- 观察价位：人工标注的水平线 + 区间带（需要 --levels 传入） ----
+  if (S.showLv && typeof LVP !== 'undefined' && LVP && LVP.items && LVP.items.length){
+    const KCOL = {res: '251,113,133', sup: '52,211,153', stop: '239,68,68', zone: '148,163,184'};
+    const labels = [];
+    for (const it of LVP.items){
+      if (it.k !== 'zone') continue;
+      const yT = yOf(it.top), yB = yOf(it.bot);
+      if (!isFinite(yT) || !isFinite(yB)) continue;
+      if (Math.max(yT, yB) < L.priceTop - 20 || Math.min(yT, yB) > L.priceBot + 20) continue;
+      const y1 = Math.max(L.priceTop, Math.min(L.priceBot, yT));
+      const y2 = Math.max(L.priceTop, Math.min(L.priceBot, yB));
+      ctx.fillStyle = 'rgba(148,163,184,0.075)';
+      ctx.fillRect(L.plotL, y1, L.plotR - L.plotL, Math.max(2, y2 - y1));
+      ctx.strokeStyle = 'rgba(148,163,184,0.4)'; ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
+      ctx.beginPath(); ctx.moveTo(L.plotL, y1); ctx.lineTo(L.plotR, y1);
+      ctx.moveTo(L.plotL, y2); ctx.lineTo(L.plotR, y2); ctx.stroke(); ctx.setLineDash([]);
+      labels.push({y: (y1 + y2) / 2, label: it.label, rgb: '148,163,184'});
+    }
+    for (const it of LVP.items){
+      if (it.k === 'zone') continue;
+      const y = yOf(it.p);
+      if (!isFinite(y) || y < L.priceTop - 2 || y > L.priceBot + 2) continue;
+      const rgb = KCOL[it.k] || KCOL.zone;
+      const yy = Math.round(y) + 0.5;
+      ctx.strokeStyle = 'rgba(' + rgb + ',0.85)'; ctx.lineWidth = 1.2;
+      ctx.setLineDash(it.k === 'stop' ? [7, 4] : [5, 4]);
+      ctx.beginPath(); ctx.moveTo(L.plotL, yy); ctx.lineTo(L.plotR, yy); ctx.stroke();
+      ctx.setLineDash([]);
+      labels.push({y: yy, label: it.label, rgb: rgb});
+    }
+    // 标签统一放左侧，按 y 排序后上下错开（最小间距 20px），避免遮住右侧最新 K 线
+    labels.sort((a, b) => a.y - b.y);
+    const GAP = 20, top = L.priceTop + 11, bot = L.priceBot - 11;
+    for (let i = 0; i < labels.length; i++){
+      labels[i].ly = Math.max(top, labels[i].y);
+      if (i > 0) labels[i].ly = Math.max(labels[i].ly, labels[i - 1].ly + GAP);
+    }
+    for (let i = labels.length - 1; i >= 0; i--){
+      if (labels[i].ly > bot) labels[i].ly = bot;
+      if (i < labels.length - 1) labels[i].ly = Math.min(labels[i].ly, labels[i + 1].ly - GAP);
+      if (labels[i].ly < top) labels[i].ly = top;
+    }
+    ctx.font = '600 10.5px -apple-system,"Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (const lb of labels){
+      const tw = ctx.measureText(lb.label).width + 12, th = 18;
+      const lx = L.plotL + 4;
+      if (Math.abs(lb.ly - lb.y) > 3){
+        ctx.strokeStyle = 'rgba(' + lb.rgb + ',0.5)'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+        ctx.beginPath(); ctx.moveTo(lx + 6, lb.ly); ctx.lineTo(lx + 6, lb.y); ctx.stroke(); ctx.setLineDash([]);
+      }
+      roundRect(lx, lb.ly - th / 2, tw, th, 4);
+      ctx.fillStyle = 'rgba(11,14,20,.9)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(' + lb.rgb + ',.8)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = 'rgb(' + lb.rgb + ')';
+      ctx.fillText(lb.label, lx + 6, lb.ly + 0.5);
+    }
   }
 
   // ---- 十字光标 ----
@@ -563,7 +662,9 @@ document.getElementById('ckTuo').addEventListener('change', e => { S.showTuo = e
 document.getElementById('ckYa').addEventListener('change', e => { S.showYa = e.target.checked; draw(); });
 document.getElementById('ckMa').addEventListener('change', e => { S.showMA = e.target.checked; draw(); });
 document.getElementById('ckBox').addEventListener('change', e => { S.showBox = e.target.checked; draw(); });
+document.getElementById('boxMode').addEventListener('change', e => { S.boxMode = e.target.value; draw(); });
 document.getElementById('ckChan').addEventListener('change', e => { S.showChan = e.target.checked; draw(); });
+document.getElementById('ckLv').addEventListener('change', e => { S.showLv = e.target.checked; draw(); });
 window.addEventListener('resize', resize);
 
 /* ---------- 页面文字 / 表格 ---------- */
@@ -636,6 +737,22 @@ function initPage(){
     });
     document.getElementById('zsBody').innerHTML = zrows;
   }
+
+
+  // 观察价位（仅当 --levels 传入时显示）
+  (function(){
+    if (typeof LVP === 'undefined' || !LVP || !LVP.items || !LVP.items.length) return;
+    ['lvLbl', 'lvLeg', 'lvCard'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = ''; });
+    const tb = document.getElementById('lvBody');
+    if (!tb) return;
+    const map = {res: ['压力', '#fb7185'], sup: ['支撑', '#34d399'], stop: ['止损', '#f87171'], zone: ['区间', '#cbd5e1']};
+    tb.innerHTML = LVP.items.map(it => {
+      const m = map[it.k] || ['', '#cbd5e1'];
+      const px = it.k === 'zone' ? it.bot.toFixed(2) + ' – ' + it.top.toFixed(2) : it.p.toFixed(2);
+      return '<tr><td><span class="badge" style="background:transparent;border:1px solid ' + m[1] + ';color:' + m[1] + '">' + m[0] + '</span></td>' +
+        '<td class="r mono">' + px + '</td><td>' + it.act + '</td><td>' + it.why + '</td></tr>';
+    }).join('');
+  })();
 
   document.getElementById('foot').innerHTML =
     '数据：前复权日K（' + B[0][0] + ' 至 ' + D.asof + '，共 ' + N + ' 根）· 均线 = 收盘价简单移动平均（MA5 / MA10 / MA20）<br>' +
