@@ -42,6 +42,57 @@ def norm_code(code):
     return pre + c, '%s.%s' % (c, suf)
 
 
+def _valid_date(s):
+    from datetime import datetime as _dt
+    try:
+        _dt.strptime(str(s), '%Y-%m-%d')
+        return len(str(s)) == 10
+    except Exception:
+        return False
+
+
+def _fix_dates(bars):
+    """腾讯接口偶尔返回坏日期（如 2026-12-04）：用前一根有效日期往后补工作日（优先对齐后一根有效日期）"""
+    from datetime import date as _date, timedelta as _td
+    n = len(bars)
+    i = 0
+    while i < n:
+        if _valid_date(bars[i]['d']):
+            bars[i]['d'] = str(bars[i]['d'])
+            i += 1
+            continue
+        j = i
+        while j < n and not _valid_date(bars[j]['d']):
+            j += 1
+        need = j - i
+        prev = _date.fromisoformat(bars[i - 1]['d']) if i > 0 else _date.fromisoformat(bars[j]['d']) - _td(days=need * 2)
+        nxt = _date.fromisoformat(bars[j]['d']) if j < n else None
+        cand = []
+        if nxt is not None:
+            cur, back = nxt, []
+            while len(back) < need:
+                cur -= _td(days=1)
+                if cur.weekday() >= 5:
+                    continue
+                if cur <= prev:
+                    break
+                back.append(cur.isoformat())
+            if len(back) == need:
+                cand = list(reversed(back))
+        if len(cand) < need:
+            cand, cur = [], prev
+            while len(cand) < need:
+                cur += _td(days=1)
+                if cur.weekday() >= 5:
+                    continue
+                cand.append(cur.isoformat())
+        for k in range(need):
+            bars[i + k]['d'] = cand[k]
+            print('WARN 修正坏日期 #%d -> %s' % (i + k, cand[k]))
+        i = j
+    return bars
+
+
 def fetch_tencent(sym, start, end, count=640):
     """腾讯行情前复权日K + 当日快照。返回 (name, bars, snapshot_or_None)"""
     url = ('https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=%s,day,%s,%s,%d,qfq'
@@ -55,8 +106,12 @@ def fetch_tencent(sym, start, end, count=640):
     rows = node.get('qfqday') or node.get('day') or []
     if not rows:
         raise RuntimeError('%s 日K为空（停牌 / 代码不存在 / 区间不对）' % sym)
-    bars = [dict(d=r[0], o=float(r[1]), c=float(r[2]), h=float(r[3]), l=float(r[4]), v=float(r[5]))
+    bars = [dict(d=str(r[0]), o=float(r[1]), c=float(r[2]), h=float(r[3]), l=float(r[4]), v=float(r[5]))
             for r in rows]
+    _fix_dates(bars)
+    for _i in range(1, len(bars)):
+        if bars[_i]['d'] <= bars[_i - 1]['d']:
+            raise RuntimeError('日K日期乱序：%s -> %s（第 %d 根）' % (bars[_i - 1]['d'], bars[_i]['d'], _i))
     # 腾讯接口对科创板（688/689）返回的成交量单位是「股」，其余板块是「手」；统一换算成「手」
     kcb = sym.startswith('sh68')
     if kcb:
@@ -323,8 +378,30 @@ def chan_build(bars, dif=None, hist=None):
             leave = 'dn'
         else:
             leave = 'none'
+        x3 = None
+        if leave in ('up', 'dn') and k < len(strokes):
+            sk = strokes[k]
+            ei = sk['i2']
+            if leave == 'up' and sk['p2'] < sk['p1']:      # 向上离开后的向下回抽笔：低点仍在 ZG 上方 = 三买
+                broke = next((t for t in range(ei + 1, n) if bars[t]['l'] <= zg), None)
+                ah = max(bars[t]['h'] for t in range(ei, n))
+                al = min(bars[t]['l'] for t in range(ei, n))
+                x3 = dict(type='buy', i=ei, p=round(sk['p2'], 2), d=bars[ei]['d'], held=broke is None,
+                          broke_d=bars[broke]['d'] if broke is not None else None,
+                          f10=round((bars[min(n - 1, ei + 10)]['c'] / sk['p2'] - 1) * 100, 1),
+                          f20=round((bars[min(n - 1, ei + 20)]['c'] / sk['p2'] - 1) * 100, 1),
+                          mfe=round((ah / sk['p2'] - 1) * 100, 1), mae=round((al / sk['p2'] - 1) * 100, 1))
+            elif leave == 'dn' and sk['p2'] > sk['p1']:    # 向下离开后的向上反抽笔：高点仍在 ZD 下方 = 三卖
+                broke = next((t for t in range(ei + 1, n) if bars[t]['h'] >= zd), None)
+                ah = max(bars[t]['h'] for t in range(ei, n))
+                al = min(bars[t]['l'] for t in range(ei, n))
+                x3 = dict(type='sell', i=ei, p=round(sk['p2'], 2), d=bars[ei]['d'], held=broke is None,
+                          broke_d=bars[broke]['d'] if broke is not None else None,
+                          f10=round((bars[min(n - 1, ei + 10)]['c'] / sk['p2'] - 1) * 100, 1),
+                          f20=round((bars[min(n - 1, ei + 20)]['c'] / sk['p2'] - 1) * 100, 1),
+                          mfe=round((ah / sk['p2'] - 1) * 100, 1), mae=round((al / sk['p2'] - 1) * 100, 1))
         zs.append(dict(s=min(s1['i1'], s1['i2']), e=max(strokes[end_stroke]['i1'], strokes[end_stroke]['i2']),
-                       zd=round(zd, 2), zg=round(zg, 2), n=k - j, leave=leave))
+                       zd=round(zd, 2), zg=round(zg, 2), n=k - j, leave=leave, x3=x3))
         j = k
 
     div = []
@@ -495,6 +572,11 @@ def main():
         print('  中枢%d %s -> %s | %.2f-%.2f (%+.1f%%) | %d笔 | %s' % (
             k + 1, bars[z['s']]['d'], bars[z['e']]['d'], z['zd'], z['zg'],
             (z['zg'] / z['zd'] - 1) * 100, z['n'], LV[z['leave']]))
+        if z.get('x3'):
+            x = z['x3']
+            print('     %s %s @%.2f | f10 %+.1f%% f20 %+.1f%% | %s' % (
+                '三买' if x['type'] == 'buy' else '三卖', x['d'], x['p'], x['f10'], x['f20'],
+                '未回中枢' if x['held'] else '已回中枢 ' + (x['broke_d'] or '')))
     REASON = {'alive': '延续', 'break': '已破', 'reverse': '三线反转'}
     for s in shapes:
         b = s['box']
