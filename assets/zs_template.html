@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>__NAME__ · 缠论中枢 5 个逐个看</title>
+<title>__NAME__ · 缠论中枢 __NZ__ 个逐个看</title>
 <style>
 :root{--bg:#0b0e14;--card:#0f131b;--card2:#121823;--line:#1c2432;--txt:#e6e9ef;--sub:#8b93a7;--up:#ef4444;--dn:#22c55e;}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -42,6 +42,10 @@ canvas{display:block;width:100%}
     <span><i style="background:#22d3ee"></i>离开段（青虚线）</span>
     <span><span class="sq" style="background:#f43f5e;border-radius:3px;width:20px;height:13px;color:#fff;font-size:9px;font-weight:700;text-align:center;line-height:13px">三买</span>向下回抽不进中枢</span>
     <span><span class="sq" style="background:#10b981;border-radius:3px;width:20px;height:13px;color:#fff;font-size:9px;font-weight:700;text-align:center;line-height:13px">三卖</span>向上反抽不进中枢</span>
+    <span><span class="sq" style="background:#f43f5e;border-radius:3px;width:20px;height:13px;color:#fff;font-size:9px;font-weight:700;text-align:center;line-height:13px">一买</span>底背驰</span>
+    <span><span class="sq" style="background:rgba(244,63,94,.16);border:1.5px solid #f43f5e;border-radius:3px;width:20px;height:11px;color:#fda4af;font-size:9px;font-weight:700;text-align:center;line-height:10px">二买</span>一买后回调不破低</span>
+    <span><span class="sq" style="background:#10b981;border-radius:3px;width:20px;height:13px;color:#fff;font-size:9px;font-weight:700;text-align:center;line-height:13px">一卖</span>顶背驰</span>
+    <span><span class="sq" style="background:rgba(16,185,129,.16);border:1.5px solid #10b981;border-radius:3px;width:20px;height:11px;color:#6ee7b7;font-size:9px;font-weight:700;text-align:center;line-height:10px">二卖</span>一卖后反弹不破高</span>
   </div>
   <div id="panels"></div>
   <div class="note">每个面板的窗口 = 中枢起点前 8 根K线 → 中枢终点后 28 根K线（不足则截到最新一根），方便看中枢形成前后的走势。中枢区间 ZD = 前三笔低点的最高值，ZG = 前三笔高点的最低值；后面的笔仍和区间重叠就算延伸。简化版日线笔，仅供研究。</div>
@@ -176,6 +180,29 @@ function drawPanel(cv, z, idx){
     ctx.beginPath(); ctx.arc(xOf(p[0]), yOf(p[1]), 2.2, 0, Math.PI * 2);
     ctx.fillStyle = inZs(p) ? '#f59e0b' : 'rgba(148,163,184,.85)'; ctx.fill();
   }
+  // 一买 / 二买 / 一卖 / 二卖（窗口内的）
+  const BPS = {'1b':['一买','#f43f5e',true],'2b':['二买','#f43f5e',false],'1s':['一卖','#10b981',true],'2s':['二卖','#10b981',false]};
+  for (const bp of (CH.bp || [])){
+    if (bp.i < s || bp.i > e) continue;
+    const st = BPS[bp.t]; if (!st) continue;
+    const isBuy = bp.t.charAt(1) === 'b';
+    const col = st[1], px = xOf(bp.i), py = yOf(bp.p);
+    ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(11,14,20,.9)'; ctx.lineWidth = 1; ctx.stroke();
+    const txt = st[0] + ' ' + bp.p.toFixed(2) + (bp.held ? '' : ' 失效');
+    ctx.font = '700 10px -apple-system,"Microsoft YaHei",sans-serif';
+    const tw = ctx.measureText(txt).width + 10, th = 16;
+    let tx = px - tw / 2; tx = Math.max(L.plotL + 2, Math.min(L.plotR - tw - 2, tx));
+    let ty = isBuy ? py + (st[2] ? 20 : 36) : py - (st[2] ? 20 : 36);
+    ty = Math.max(L.top + 10, Math.min(L.bot - 10, ty));
+    roundRect(ctx, tx, ty - th / 2, tw, th, 4);
+    if (st[2] && bp.held){ ctx.fillStyle = col; ctx.fill(); ctx.fillStyle = '#fff'; }
+    else { ctx.fillStyle = 'rgba(11,14,20,.92)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = col; }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, tx + tw / 2, ty + 0.5);
+    ctx.textAlign = 'left';
+  }
+
   // 三买 / 三卖 确认点
   if (z.x3 && z.x3.i >= s && z.x3.i <= e){
     const x3 = z.x3, isBuy = x3.type === 'buy';
