@@ -103,8 +103,9 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
   <div class="toolbar">
     <div class="seg" id="rangeSeg">
+      <button data-n="60">近三月</button>
       <button data-n="120">近半年</button>
-      <button data-n="250" class="on">近一年</button>
+      <button data-n="250">近一年</button>
       <button data-n="0">全部</button>
     </div>
     <div class="chk">
@@ -139,10 +140,13 @@ tr:hover td{background:rgba(255,255,255,.02)}
     <span><span class="sq" style="background:rgba(34,197,94,.09);border-top:1px dashed rgba(34,197,94,.6);border-bottom:1px dashed rgba(34,197,94,.6)"></span>箱体（价压带）· 同上，涨破上沿或三线反转才结束</span>
     <span><i style="background:#f59e0b"></i>缠论笔 · 合并K线后的顶/底分型连线</span>
     <span><span class="sq" style="background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.9)"></span>缠论中枢 · 连续三笔重叠区间 [ZD, ZG]（蓝框）</span>
+    <span><span class="sq" style="background:#f43f5e;border-radius:3px;width:20px;height:13px;line-height:13px;color:#fff;font-size:9px;font-weight:700;text-align:center">一买</span>一买 · 底背驰点：下跌笔创新低但 DIF 没跟上（第一类买点，蓝字位置 = 背驰低点）</span>
+    <span><span class="sq" style="background:rgba(244,63,94,.16);border:1.5px solid #f43f5e;border-radius:3px;width:20px;height:11px;line-height:10px;color:#fda4af;font-size:9px;font-weight:700;text-align:center">二买</span>二买 · 一买后第一次回调的低点不破一买低点（红框 = 确认）</span>
     <span><span class="sq" style="background:#f43f5e;border-radius:3px;width:20px;height:13px;line-height:13px;color:#fff;font-size:9px;font-weight:700;text-align:center">三买</span>三买 · 向上离开中枢后回踩不进中枢（低点 &gt; ZG，蓝字位置 = 回踩低点）</span>
+    <span><span class="sq" style="background:#10b981;border-radius:3px;width:20px;height:13px;line-height:13px;color:#fff;font-size:9px;font-weight:700;text-align:center">一卖</span>一卖 · 顶背驰点：上涨笔创新高但 DIF 没跟上（第一类卖点，蓝字位置 = 背驰高点）</span>
+    <span><span class="sq" style="background:rgba(16,185,129,.16);border:1.5px solid #10b981;border-radius:3px;width:20px;height:11px;line-height:10px;color:#6ee7b7;font-size:9px;font-weight:700;text-align:center">二卖</span>二卖 · 一卖后第一次反弹的高点不破一卖高点（绿框 = 确认）</span>
     <span><span class="sq" style="background:#10b981;border-radius:3px;width:20px;height:13px;line-height:13px;color:#fff;font-size:9px;font-weight:700;text-align:center">三卖</span>三卖 · 向下离开中枢后反抽不进中枢（高点 &lt; ZD，蓝字位置 = 反抽高点）</span>
     <span><span class="sq" style="background:rgba(250,204,21,.14);border:1px dashed rgba(250,204,21,.95)"></span>共振区 · 缠论中枢 × 价托/价压落在同一价格带（金色斜纹带；只给仍有效的带子贴标签，淡色的是历史）</span>
-    <span><span class="sq" style="background:transparent;border:1px solid rgba(240,171,252,.9);color:#f0abfc;font-size:9px;line-height:9px;text-align:center">背</span>背驰 · 笔端点价格新高/新低但 DIF 没跟上（动能减弱提示）</span>
     <span><i style="background:#e2e8f0"></i>MACD · DIF（白）</span>
     <span><i style="background:#fbbf24"></i>MACD · DEA（黄）</span>
     <span><span class="sq" style="background:rgba(239,68,68,.7)"></span>MACD 红柱（DIF 在 DEA 上方）<span class="sq" style="background:rgba(34,197,94,.7);margin-left:10px"></span>绿柱（下方）</span>
@@ -165,7 +169,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
     <div class="howto" style="margin-top:12px">
       <div class="how">
         <div class="h"><span class="dot" style="background:#60a5fa"></span>缠论中枢 · 定「位置」</div>
-        <p>价格自己反复成交出来的区间。价格<b>在中枢里 = 震荡</b>；<b>站上上沿 = 走强</b>；<b>跌破下沿 = 走弱</b>；离开中枢的那一笔如果 MACD <b>背驰</b>，说明这段行情的动能在减弱，可能要走反方向。<b>三买</b> = 向上离开后回踩不进中枢（低点仍在 ZG 上方）→ 原压力变支撑；<b>三卖</b> = 向下离开后反抽不进中枢（高点仍在 ZD 下方）→ 原支撑变压力。</p>
+        <p>价格自己反复成交出来的区间。价格<b>在中枢里 = 震荡</b>；<b>站上上沿 = 走强</b>；<b>跌破下沿 = 走弱</b>；离开中枢的那一笔如果 MACD <b>背驰</b>，说明这段行情的动能在减弱，可能要走反方向。<b>三买</b> = 向上离开后回踩不进中枢（低点仍在 ZG 上方）→ 原压力变支撑；<b>三卖</b> = 向下离开后反抽不进中枢（高点仍在 ZD 下方）→ 原支撑变压力。<b>一买 / 一卖</b> = 笔端点背驰（跌不动 / 涨不动），<b>二买 / 二卖</b> = 一买 / 一卖后第一次回调 / 反弹不破前低 / 前高的确认。</p>
       </div>
       <div class="how">
         <div class="h"><span class="dot" style="background:var(--up)"></span>价托 / 价压 · 定「价位」</div>
@@ -242,9 +246,25 @@ tr:hover td{background:rgba(255,255,255,.02)}
       </table>
     </div>
     <div class="note">
-      <b>口径（简化版日线笔）：</b>① K线先做<b>包含关系处理</b>（相邻一根高低点全被另一根包住就合并，向上取高高、向下取低低）；② 合并后的K线找<b>顶分型 / 底分型</b>；③ 顶底交替连线成<b>笔</b>（顶底分型之间至少隔 4 根合并K线）；④ 连续三笔的价格区间有重叠 → 重叠部分 [ZD, ZG] 就是<b>中枢</b>，ZD = 三笔低点的最高值、ZG = 三笔高点的最低值；⑤ 后面的笔只要还和 [ZD, ZG] 有重叠就算<b>中枢延伸</b>（笔数累加），直到某笔完全离开且下一笔不回来 → 向上离开 / 向下离开；⑥ <b>三买</b> = 向上离开后紧接的向下回抽笔，低点仍 &gt; ZG（不回中枢）→ 原压力变支撑；<b>三卖</b> = 向下离开后紧接的向上反抽笔，高点仍 &lt; ZD（不回中枢）→ 原支撑变压力；后来有 K 线收回中枢区间里就标「失效」。<br>
+      <b>口径（简化版日线笔）：</b>① K线先做<b>包含关系处理</b>（相邻一根高低点全被另一根包住就合并，向上取高高、向下取低低）；② 合并后的K线找<b>顶分型 / 底分型</b>；③ 顶底交替连线成<b>笔</b>（顶底分型之间至少隔 4 根合并K线）；④ 连续三笔的价格区间有重叠 → 重叠部分 [ZD, ZG] 就是<b>中枢</b>，ZD = 三笔低点的最高值、ZG = 三笔高点的最低值；⑤ 后面的笔只要还和 [ZD, ZG] 有重叠就算<b>中枢延伸</b>（笔数累加），直到某笔完全离开且下一笔不回来 → 向上离开 / 向下离开；⑥ <b>三买</b> = 向上离开后紧接的向下回抽笔，低点仍 &gt; ZG（不回中枢）→ 原压力变支撑；<b>三卖</b> = 向下离开后紧接的向上反抽笔，高点仍 &lt; ZD（不回中枢）→ 原支撑变压力；后来有 K 线收回中枢区间里就标「失效」；⑦ <b>一买</b> = 笔端点的底背驰（创新低但 DIF 没跟上），<b>二买</b> = 一买后第一次回调低点不破一买低点，<b>一卖 / 二卖</b> 镜像；简化版不区分趋势背驰与盘整背驰。<br>
       <b>和上面的「箱体」不是一回事：</b>箱体是均线三角的价格带（MA5/10/20 金叉死叉），中枢是价格走势自身的重叠区间（笔级别）。两者重叠时说明支撑/压力更密集。<br>
       <b>局限：</b>这是用日线笔当次级别走势的简化版，不是严格意义上的次级别递归中枢；笔的划分依赖包含处理和分型，参数（4 根间隔）改一点笔和中枢都会变；最后一个中枢的区间可能很宽（比如这波主升把区间拉大），不代表它一定是有效支撑区。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>缠论买卖点 · 一买 / 二买 / 三买 · 一卖 / 二卖 / 三卖 <small>按时间倒序（最多显示 24 个）</small></h2>
+    <div class="tblwrap">
+      <table style="min-width:860px">
+        <thead><tr><th>类型</th><th>日期</th><th class="r">价位</th><th>依据</th><th class="r">后10日</th><th class="r">后20日</th><th>状态</th></tr></thead>
+        <tbody id="bpBody"></tbody>
+      </table>
+    </div>
+    <div class="note">
+      <b>一买 / 一卖（第一类）：</b>笔端点价格创新低 / 新高，但 DIF 没跟上（背驰）→ 跌不动 / 涨不动，转折的第一信号。<br>
+      <b>二买 / 二卖（第二类）：</b>一买后第一次回调的低点不破一买低点（二买）；一卖后第一次反弹的高点不破一卖高点（二卖）→ 对一买 / 一卖的确认。<br>
+      <b>三买 / 三卖（第三类）：</b>向上离开中枢后回踩不进中枢（低点 &gt; ZG）→ 三买；向下离开后反抽不进中枢（高点 &lt; ZD）→ 三卖 → 确认这次离开是真的。<br>
+      <b>状态：</b>买点后 K 线盘中跌破买点价 / 卖点后盘中涨破卖点价 → 「已失效」；反之「仍成立」。1/2 类抓转折更早、容易抄早；3 类更晚但更稳。简化版日线笔，仅供研究。
     </div>
   </div>
 
@@ -492,22 +512,39 @@ function draw(){
       ctx.beginPath(); ctx.arc(xOf(p[0]), y, 2, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(245,158,11,.95)'; ctx.fill();
     }
-    // 背驰标签：笔端点价格新高/新低，但 DIF 没跟上
-    for (const dv of (CH.div || [])){
-      if (dv.i < s || dv.i > e) continue;
-      const y = yOf(dv.p); if (!isFinite(y)) continue;
-      const isTop = dv.type === '顶背驰';
-      ctx.font = '600 10px -apple-system,"Microsoft YaHei",sans-serif';
-      const txt = isTop ? '顶背驰' : '底背驰';
-      const tw = ctx.measureText(txt).width + 8, th = 15;
-      let tx = xOf(dv.i) - tw / 2, ty = isTop ? y - 14 : y + 14;
+    // 一买 / 二买 / 一卖 / 二卖：一买/一卖 = 背驰点（实心），二买/二卖 = 一买(卖)后第一次回调(反弹)不破前低(高)（描边）
+    const BPST = { '1b': ['一买', '#f43f5e', '244,63,94', true], '2b': ['二买', '#f43f5e', '244,63,94', false],
+                   '1s': ['一卖', '#10b981', '16,185,129', true], '2s': ['二卖', '#10b981', '16,185,129', false] };
+    for (const bp of (CH.bp || [])){
+      if (bp.i < s || bp.i > e) continue;
+      const st = BPST[bp.t]; if (!st) continue;
+      const y0 = yOf(bp.p); if (!isFinite(y0)) continue;
+      const isBuy = bp.t.charAt(1) === 'b';
+      const isFirst = st[3];
+      const txt = st[0] + (bp.held ? ' ' + bp.p.toFixed(2) : ' 失效');
+      ctx.font = '700 10px -apple-system,"Microsoft YaHei",sans-serif';
+      const tw = ctx.measureText(txt).width + 12, th = 17;
+      const px = xOf(bp.i);
+      let tx = px - tw / 2;
       tx = Math.max(L.plotL + 2, Math.min(L.plotR - tw - 2, tx));
-      ty = Math.max(L.priceTop + 9, Math.min(L.priceBot - 9, ty));
-      roundRect(tx, ty - th / 2, tw, th, 3);
-      ctx.fillStyle = 'rgba(11,14,20,.9)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(240,171,252,.8)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#f0abfc'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(txt, tx + 4, ty + 0.5);
+      let ty = isBuy ? y0 + 20 : y0 - 20;
+      ty = Math.max(L.priceTop + 12, Math.min(L.priceBot - 12, ty));
+      const rgb = st[2];
+      // 引线
+      ctx.strokeStyle = 'rgba(' + rgb + ',' + (bp.held ? '.95' : '.55') + ')'; ctx.lineWidth = 1.2; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, isBuy ? ty - th / 2 : ty + th / 2); ctx.stroke();
+      // 关键点圆点
+      ctx.beginPath(); ctx.arc(px, y0, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(' + rgb + ',' + (bp.held ? '1' : '.55') + ')'; ctx.fill();
+      ctx.strokeStyle = 'rgba(11,14,20,.9)'; ctx.lineWidth = 1; ctx.stroke();
+      // 标签
+      roundRect(tx, ty - th / 2, tw, th, 4);
+      if (bp.held && isFirst){ ctx.fillStyle = st[1]; ctx.fill(); ctx.fillStyle = '#ffffff'; }
+      else if (bp.held && !isFirst){ ctx.fillStyle = 'rgba(11,14,20,.92)'; ctx.fill(); ctx.strokeStyle = st[1]; ctx.lineWidth = 1.4; ctx.stroke(); ctx.fillStyle = st[1]; }
+      else { ctx.fillStyle = 'rgba(11,14,20,.92)'; ctx.fill(); ctx.strokeStyle = 'rgba(' + rgb + ',.8)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = 'rgba(' + rgb + ',.95)'; }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, tx + tw / 2, ty + 0.5);
+      ctx.textAlign = 'left';
     }
     // 中枢：三笔重叠区间 [ZD, ZG] 画成蓝框，从第一笔起点延伸到最后一笔终点
     for (const z of CH.zs){
@@ -770,6 +807,13 @@ function tipHTML(i){
       html += '<div class="tr"><span>' + (hx3.type === 'buy' ? '三买' : '三卖') + '</span><b style="color:' + (hx3.type === 'buy' ? '#fda4af' : '#6ee7b7') + '">' + hx3.p.toFixed(2) + (hx3.held ? ' · 未回中枢' : ' · 已回中枢') + '</b></div>';
     }
   }
+  if (D.chan && D.chan.bp){
+    const hbp = D.chan.bp.find(x => x.i === i);
+    if (hbp){
+      const BPN = { '1b': '一买', '2b': '二买', '1s': '一卖', '2s': '二卖' };
+      html += '<div class="tr"><span>' + BPN[hbp.t] + '</span><b style="color:' + (hbp.t.charAt(1) === 'b' ? '#fda4af' : '#6ee7b7') + '">' + hbp.p.toFixed(2) + (hbp.held ? ' · 仍成立' : ' · 已失效') + '</b></div>';
+    }
+  }
   if (S.showCombo && D.combo){
     const hc = D.combo.find(c => c.t_overlap && i >= c.s && i <= c.e);
     if (hc){
@@ -878,6 +922,18 @@ function initTri(){
     if (dv) zTxt += ' · 最近背驰：' + dv.type + ' ' + dv.d.slice(5) + ' @' + dv.p.toFixed(2) + (i - dv.i > 15 ? '（较早）' : '');
   }
   rows.push(['缠论中枢', zTxt, '价格自己反复成交出来的区间：在中枢里 = 震荡；站上上沿 = 走强；跌破下沿 = 走弱。背驰 = 价格创新高/新低但 DIF 没跟上，说明这段行情动能在减弱。']);
+  // 一买 / 二买 / 一卖 / 二卖
+  const bps = (D.chan && D.chan.bp) || [];
+  const lastOf = tp => { const a = bps.filter(x => x.t === tp); return a.length ? a[a.length - 1] : null; };
+  const l1b = lastOf('1b'), l2b = lastOf('2b'), l1s = lastOf('1s'), l2s = lastOf('2s');
+  const fmtBp = (x, nm) => nm + ' ' + x.d.slice(5) + ' @' + x.p.toFixed(2) + (x.held ? '（仍成立）' : '（已失效 ' + (x.broke_d || '').slice(5) + '）');
+  let bpTxt = '';
+  if (l1b) bpTxt += (bpTxt ? '；' : '') + fmtBp(l1b, '最近一买');
+  if (l2b) bpTxt += (bpTxt ? '；' : '') + fmtBp(l2b, '二买');
+  if (l1s) bpTxt += (bpTxt ? '；' : '') + fmtBp(l1s, '最近一卖');
+  if (l2s) bpTxt += (bpTxt ? '；' : '') + fmtBp(l2s, '二卖');
+  if (!bpTxt) bpTxt = '还没出现一买 / 二买 / 一卖 / 二卖';
+  rows.push(['一买 / 二买 / 一卖 / 二卖', bpTxt, '一买 = 底背驰点（下跌笔创新低但 DIF 没跟上），一卖 = 顶背驰点；二买 = 一买后第一次回调不破一买低点，二卖 = 一卖后第一次反弹不破一卖高点。1/2 类抓的是「跌不动 / 涨不动」的转折，比三买三卖早，但容易抄早；3 类抓的是「离开中枢是不是真的」，更晚更稳。']);
   // 三买 / 三卖
   const x3s = [];
   zs.forEach((z, k) => { if (z.x3) x3s.push(Object.assign({ zi: k }, z.x3)); });
@@ -919,6 +975,10 @@ function initTri(){
   if (lz){ if (px > lz.zg) bull.push('站上中枢上沿'); else if (px < lz.zd) bear.push('在中枢下沿之下'); }
   if (lx3 && lx3.held && lx3.type === 'buy') bull.push('三买成立');
   if (lx3 && lx3.held && lx3.type === 'sell') bear.push('三卖成立');
+  if (l1b && l1b.held) bull.push('一买成立');
+  if (l2b && l2b.held) bull.push('二买成立');
+  if (l1s && l1s.held) bear.push('一卖成立');
+  if (l2s && l2s.held) bear.push('二卖成立');
   if (aliveTuo.length) bull.push('价托带仍有效');
   if (aliveYa.length) bear.push('价压带仍有效');
   if (aliveCb.some(c => c.kind === 'sup')) bull.push('有共振支撑');
@@ -926,6 +986,35 @@ function initTri(){
   const bTxt = '偏多信号 ' + bull.length + ' 条' + (bull.length ? '（' + bull.join('、') + '）' : '') + ' vs 偏空信号 ' + bear.length + ' 条' + (bear.length ? '（' + bear.join('、') + '）' : '') + (aliveCb.length ? '；有 ' + aliveCb.length + ' 个有效共振区' : '；没有有效共振区，三个工具眼下没在同一价位合流');
   rows.push(['合起来', bTxt, '把上面四行放在一起数：信号一致（偏多或偏空占多数）且落在共振区上 = 把握大；信号互相打架 = 多半是震荡，等价格自己选方向。这里只列事实，不替你做决定。']);
   tb.innerHTML = rows.map(r => '<tr><td style="font-weight:600">' + r[0] + '</td><td style="white-space:normal">' + r[1] + '</td><td style="white-space:normal;color:#a9b2c3">' + r[2] + '</td></tr>').join('');
+}
+
+function initBp(){
+  const tb = document.getElementById('bpBody'); if (!tb) return;
+  const list = [];
+  ((D.chan && D.chan.bp) || []).forEach(x => list.push(x));
+  ((D.chan && D.chan.zs) || []).forEach((z, k) => {
+    if (!z.x3) return;
+    const isBuy = z.x3.type === 'buy';
+    list.push({ t: isBuy ? '3b' : '3s', i: z.x3.i, p: z.x3.p, d: z.x3.d, held: z.x3.held, broke_d: z.x3.broke_d,
+      f10: z.x3.f10, f20: z.x3.f20,
+      note: '中枢#' + (k + 1) + (isBuy ? ' 向上离开后回踩不进（低点 > ZG ' + z.zg.toFixed(2) + '）' : ' 向下离开后反抽不进（高点 < ZD ' + z.zd.toFixed(2) + '）') });
+  });
+  list.sort((a, b) => b.i - a.i);
+  const NM = { '1b': '一买', '2b': '二买', '3b': '三买', '1s': '一卖', '2s': '二卖', '3s': '三卖' };
+  tb.innerHTML = list.slice(0, 24).map(x => {
+    const isBuy = x.t.charAt(1) === 'b';
+    const col = isBuy ? '#f43f5e' : '#10b981';
+    const bg = isBuy ? 'rgba(244,63,94,.18)' : 'rgba(16,185,129,.18)';
+    return '<tr>' +
+      '<td><span class="badge" style="background:' + bg + ';border:1px solid ' + col + ';color:' + (isBuy ? '#fda4af' : '#6ee7b7') + '">' + NM[x.t] + '</span></td>' +
+      '<td>' + x.d + '</td>' +
+      '<td class="r mono">' + x.p.toFixed(2) + '</td>' +
+      '<td style="white-space:normal">' + (x.note || '') + '</td>' +
+      '<td class="r ' + (x.f10 >= 0 ? 'up' : 'dn') + '">' + (x.f10 >= 0 ? '+' : '') + x.f10.toFixed(1) + '%</td>' +
+      '<td class="r ' + (x.f20 >= 0 ? 'up' : 'dn') + '">' + (x.f20 >= 0 ? '+' : '') + x.f20.toFixed(1) + '%</td>' +
+      '<td>' + (x.held ? '<span class="tag-live">仍成立</span>' : '<span class="tag-off">已失效' + (x.broke_d ? ' ' + x.broke_d.slice(5) : '') + '</span>') + '</td>' +
+      '</tr>';
+  }).join('');
 }
 
 function initCombo(){
@@ -1023,6 +1112,7 @@ function initPage(){
     document.getElementById('zsBody').innerHTML = zrows;
   }
 
+  initBp();
   initTri();
   initCombo();
 
@@ -1048,10 +1138,16 @@ function initPage(){
 }
 
 function boot(){
-  S.start = Math.max(0, N - 250); S.end = N - 1;
+  // 默认显示根数由 payload 的 view 决定（--view 写入；0=全部），按钮高亮跟着它走
+  const v = (D && typeof D.view === 'number') ? D.view : 250;
+  const len = v <= 0 ? N : Math.min(N, v);
+  S.start = N - len; S.end = N - 1;
   initPage();
+  document.querySelectorAll('#rangeSeg button').forEach(b => {
+    const bn = +b.dataset.n;
+    b.classList.toggle('on', v <= 0 ? bn === 0 : bn === v);
+  });
   resize();
-  // 若初始宽度下 250 根太密（窗口很窄），也不改区间，保持行为一致
 }
 boot();
 </script>
