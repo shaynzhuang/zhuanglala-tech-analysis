@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{
+  --bg:#0b0e14; --card:#0f131b; --card2:#121823; --line:#1c2432; --txt:#e6e9ef; --sub:#8b93a7;
+  --up:#ef4444; --dn:#22c55e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column;overflow:hidden}
+
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 14px;background:var(--card);border-bottom:1px solid var(--line);flex:0 0 auto}
+.brand{font-size:14px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.brand span{font-size:11.5px;font-weight:400;color:var(--sub);margin-left:8px}
+.stocks{display:inline-flex;gap:6px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--line);background:var(--card2);color:var(--sub);border-radius:8px;padding:6px 11px;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.tab:hover{color:var(--txt);border-color:#2b3a55}
+.tab .nm{font-weight:600}
+.tab .px,.tab .cg{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.tab .px.up,.tab .cg.up{color:var(--up)}
+.tab .px.dn,.tab .cg.dn{color:var(--dn)}
+.tab.on{background:#1d2637;color:var(--txt);border-color:#2b3a55}
+.tab.on .nm{color:#fff}
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card2)}
+.seg button{border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:6px 12px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.seg button:hover{color:var(--txt)}
+.seg button.on{background:#1d2637;color:var(--txt);font-weight:600}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+
+.hint{font-size:11.5px;color:#5d6678;margin-left:auto;white-space:nowrap}
+
+.frames{position:relative;flex:1 1 auto;min-height:0}
+iframe.frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}
+iframe.frame.on{display:block}
+
+@media (max-width:720px){
+  .hint{display:none}
+  .bar{gap:8px;padding:8px 10px}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">庄拉拉 · 汇总看板<span>数据截至 __ASOF__</span></div>
+  <div class="stocks" id="stocks"></div>
+  <div class="seg" id="views"></div>
+  <div class="hint">← → 换标的 · ↑ ↓ 换视图</div>
+</header>
+<div class="frames" id="frames"></div>
+
+<script>
+const META = __META__;
+const PAGES = __PAGES__;
+const S = { item: 0, view: 0 };
+
+const stocksEl = document.getElementById('stocks');
+const viewsEl = document.getElementById('views');
+const framesEl = document.getElementById('frames');
+
+function pxCls(chg){ return chg >= 0 ? 'up' : 'dn'; }
+function fmtChg(chg){ return (chg > 0 ? '+' : '') + chg.toFixed(2) + '%'; }
+
+function buildBar(){
+  stocksEl.innerHTML = '';
+  META.items.forEach((it, i) => {
+    const b = document.createElement('button');
+    b.className = 'tab' + (i === S.item ? ' on' : '');
+    b.type = 'button';
+    b.innerHTML = '<span class="nm">' + it.name + '</span>' +
+      '<span class="px ' + pxCls(it.chg) + '">' + it.px.toFixed(2) + '</span>' +
+      '<span class="cg ' + pxCls(it.chg) + '">' + fmtChg(it.chg) + '</span>';
+    b.addEventListener('click', () => go(i, S.view));
+    stocksEl.appendChild(b);
+  });
+  const it = META.items[S.item];
+  viewsEl.innerHTML = '';
+  it.views.forEach((v, vi) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = v.label;
+    b.className = vi === S.view ? 'on' : '';
+    b.addEventListener('click', () => go(S.item, vi));
+    viewsEl.appendChild(b);
+  });
+}
+
+function ensureFrame(key){
+  let f = document.getElementById('f_' + key);
+  if (f) return f;
+  f = document.createElement('iframe');
+  f.id = 'f_' + key;
+  f.className = 'frame';
+  f.setAttribute('title', key);
+  framesEl.appendChild(f);
+  return f;
+}
+
+function showPage(key){
+  const f = ensureFrame(key);
+  document.querySelectorAll('iframe.frame').forEach(x => x.classList.toggle('on', x === f));
+  if (!f.dataset.loaded){
+    f.dataset.loaded = '1';
+    f.srcdoc = PAGES[key];
+    f.addEventListener('load', () => {
+      try {
+        f.contentWindow.addEventListener('keydown', (e) => {
+          if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key) >= 0){
+            e.preventDefault(); onNav(e.key);
+          }
+        });
+      } catch (err) {}
+    });
+  } else {
+    try { f.contentWindow.dispatchEvent(new Event('resize')); } catch (err) {}
+  }
+}
+
+function syncHash(key){
+  try { history.replaceState(null, '', '#' + key); }
+  catch (err) { try { location.hash = key; } catch (e2) {} }
+}
+
+function go(item, view){
+  item = Math.max(0, Math.min(META.items.length - 1, item));
+  const it = META.items[item];
+  view = Math.max(0, Math.min(it.views.length - 1, view));
+  S.item = item; S.view = view;
+  buildBar();
+  const key = it.views[view].key;
+  showPage(key);
+  syncHash(key);
+}
+
+function onNav(k){
+  const it = META.items[S.item];
+  if (k === 'ArrowLeft') go(S.item - 1, S.view);
+  else if (k === 'ArrowRight') go(S.item + 1, S.view);
+  else if (k === 'ArrowUp') go(S.item, S.view - 1);
+  else if (k === 'ArrowDown') go(S.item, S.view + 1);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key) >= 0){
+    e.preventDefault(); onNav(e.key);
+  }
+});
+
+(function init(){
+  let hit = null;
+  const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  if (h){
+    META.items.forEach((it, i) => it.views.forEach((v, vi) => { if (v.key === h) hit = [i, vi]; }));
+  }
+  if (hit) go(hit[0], hit[1]); else go(0, 0);
+})();
+</script>
+</body>
+</html>
