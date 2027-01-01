@@ -418,13 +418,14 @@ def _fwd_perf(bars, ei, p):
 
 
 def _fwd_stats(bars, ei, p, is_buy):
-    """一 / 二类买卖点的「仍成立」统计：
-    买点 → 之后任意一根最低价跌破 p 即失效；卖点 → 之后任意一根最高价涨破 p 即失效"""
+    """一 / 二类买卖点的「仍成立」统计（收盘口径，与价托价压一致）：
+    买点 → 之后任意一根收盘价跌破 p 才失效；卖点 → 之后任意一根收盘价涨破 p 才失效。
+    盘中刺破不算（避免一两个点的插针就判死）。"""
     n = len(bars)
     if is_buy:
-        broke = next((t for t in range(ei + 1, n) if bars[t]['l'] < p), None)
+        broke = next((t for t in range(ei + 1, n) if bars[t]['c'] < p), None)
     else:
-        broke = next((t for t in range(ei + 1, n) if bars[t]['h'] > p), None)
+        broke = next((t for t in range(ei + 1, n) if bars[t]['c'] > p), None)
     out = dict(held=broke is None, broke_d=bars[broke]['d'] if broke is not None else None)
     out.update(_fwd_perf(bars, ei, p))
     return out
@@ -438,12 +439,13 @@ def _merge_inclusion(bars):
     for i, b in enumerate(bars):
         h, l = b['h'], b['l']
         if not merged:
-            merged.append(dict(h=h, l=l, ih=i, il=i))
+            merged.append(dict(h=h, l=l, ih=i, il=i, ib=i, ie=i))
             continue
         p = merged[-1]
         inside = (h <= p['h'] and l >= p['l'])
         cover = (h >= p['h'] and l <= p['l'])
         if inside or cover:
+            p['ie'] = i                      # 这根合并K覆盖到的最右下原始K
             if trend >= 0:
                 if h >= p['h']:
                     p['h'], p['ih'] = h, i
@@ -456,19 +458,20 @@ def _merge_inclusion(bars):
                     p['l'], p['il'] = l, i
         else:
             trend = 1 if h > p['h'] else -1
-            merged.append(dict(h=h, l=l, ih=i, il=i))
+            merged.append(dict(h=h, l=l, ih=i, il=i, ib=i, ie=i))
     return merged
 
 
 def _fractals(merged):
-    """顶 / 底分型：中间那根合并K的高点、低点都高于(顶)或低于(底)左右两根"""
+    """顶 / 底分型：中间那根合并K的高点、低点都高于(顶)或低于(底)左右两根
+    ck = 这个分型被人看见的那根原始K（右侧合并K的最后一天，取 merged[k+1]['ie']）"""
     out = []
     for k in range(1, len(merged) - 1):
         a, b, c = merged[k - 1], merged[k], merged[k + 1]
         if b['h'] > a['h'] and b['h'] > c['h'] and b['l'] > a['l'] and b['l'] > c['l']:
-            out.append(dict(k=k, type='top', i=b['ih'], price=b['h']))
+            out.append(dict(k=k, type='top', i=b['ih'], price=b['h'], ck=c['ie']))
         elif b['l'] < a['l'] and b['l'] < c['l'] and b['h'] < a['h'] and b['h'] < c['h']:
-            out.append(dict(k=k, type='bot', i=b['il'], price=b['l']))
+            out.append(dict(k=k, type='bot', i=b['il'], price=b['l'], ck=c['ie']))
     return out
 
 
@@ -536,14 +539,19 @@ def _build_centers(bars, strokes):
             sk = strokes[k]          # 笔交替：向上离开后这一笔必是下笔（回抽），向下离开后必是上笔（反抽）
             ei = sk['i2']
             p3 = round(sk['p2'], 2)
+            ck = sk.get('c2')            # 回抽笔端点被分型确认的那根 K（实盘确认日）
+            lag = (ck - ei) if (ck is not None and ck > ei) else None
             if leave == 'up' and sk['p2'] < sk['p1'] and p3 > zg_r:
-                broke = next((t for t in range(ei + 1, n) if bars[t]['l'] <= zg_r), None)
-                x3 = dict(type='buy', i=ei, p=p3, d=bars[ei]['d'], held=broke is None,
+                # 失效：之后任一根「收盘」跌回中枢上沿以内（盘中刺破不算）
+                broke = next((t for t in range(ei + 1, n) if bars[t]['c'] <= zg_r), None)
+                x3 = dict(type='buy', i=ei, p=p3, d=bars[ei]['d'], ci=ck, lag=lag,
+                          held=broke is None,
                           broke_d=bars[broke]['d'] if broke is not None else None,
                           **_fwd_perf(bars, ei, p3))
             elif leave == 'dn' and sk['p2'] > sk['p1'] and p3 < zd_r:
-                broke = next((t for t in range(ei + 1, n) if bars[t]['h'] >= zd_r), None)
-                x3 = dict(type='sell', i=ei, p=p3, d=bars[ei]['d'], held=broke is None,
+                broke = next((t for t in range(ei + 1, n) if bars[t]['c'] >= zd_r), None)
+                x3 = dict(type='sell', i=ei, p=p3, d=bars[ei]['d'], ci=ck, lag=lag,
+                          held=broke is None,
                           broke_d=bars[broke]['d'] if broke is not None else None,
                           **_fwd_perf(bars, ei, p3))
 
@@ -579,18 +587,28 @@ def _divergences(bars, strokes, dif, hist):
 def _buy_sell_points(bars, strokes, div):
     """一 / 二类买卖点（简化日线笔）：
     一买 = 底背驰的笔端点；一卖 = 顶背驰的笔端点
-    二买 = 一买后第一次回调笔的低点不破一买低点（且中间从未跌破过一买低点）
-    二卖 = 一卖后第一次反弹笔的高点不破一卖高点（且中间从未涨破过一卖高点）"""
+    二买 = 一买后第一次回调笔的低点不破一买低点（中间收盘从未跌破过一买低点）
+    二卖 = 一卖后第一次反弹笔的高点不破一卖高点（中间收盘从未涨破过一卖高点）
+    ci  = 该笔端点被「分型右侧」确认的那根 K（节拍比端点晚 lag 根，实盘只能在这天之后才认得出来）"""
     n = len(bars)
     bp = []
+
+    def _conf(stroke, e):
+        """该笔端点的分型确认K：滞后根数 + 确认日文字"""
+        ck = stroke.get('c2')
+        if ck is None or ck <= e:
+            return None, ''
+        return ck, '｜分型确认 %s（滞后 %d 根）' % (bars[ck]['d'], ck - e)
+
     for d0 in div:
         t = d0['t']
         is_buy = d0['type'] == '底背驰'
         e1, p1 = strokes[t]['i2'], round(strokes[t]['p2'], 2)
-        bp.append(dict(t='1b' if is_buy else '1s', i=e1, p=p1, d=bars[e1]['d'],
-                       note='%s：价 %.2f 创新%s vs 前 %.2f，DIF %.2f vs %.2f' % (
+        ck1, ck1_txt = _conf(strokes[t], e1)
+        bp.append(dict(t='1b' if is_buy else '1s', i=e1, p=p1, d=bars[e1]['d'], ci=ck1,
+                       note='%s：价 %.2f 创新%s vs 前 %.2f，DIF %.2f vs %.2f%s' % (
                            '底背驰' if is_buy else '顶背驰', strokes[t]['p2'],
-                           '低' if is_buy else '高', d0['p0'], d0['dif'], d0['dif0']),
+                           '低' if is_buy else '高', d0['p0'], d0['dif'], d0['dif0'], ck1_txt),
                        ref=round(d0['p0'], 2), **_fwd_stats(bars, e1, p1, is_buy)))
         if t + 2 >= len(strokes):
             continue
@@ -598,19 +616,20 @@ def _buy_sell_points(bars, strokes, div):
         if is_buy:
             if p2 <= p1:
                 continue
-            # 一买 → 二买之间，一买低点不能被跌破，否则这个二买不成立
-            if min(bars[x]['l'] for x in range(e1 + 1, e2 + 1)) <= p1:
+            # 一买 → 二买之间，一买低点不能被收盘跌破，否则这个二买不成立
+            if min(bars[x]['c'] for x in range(e1 + 1, e2 + 1)) <= p1:
                 continue
         else:
             if p2 >= p1:
                 continue
-            if max(bars[x]['h'] for x in range(e1 + 1, e2 + 1)) >= p1:
+            if max(bars[x]['c'] for x in range(e1 + 1, e2 + 1)) >= p1:
                 continue
-        bp.append(dict(t='2b' if is_buy else '2s', i=e2, p=p2, d=bars[e2]['d'],
-                       note='%s %.2f 后第一次%s不破%s：%s %.2f（%s %.2f）' % (
+        ck2, ck2_txt = _conf(strokes[t + 2], e2)
+        bp.append(dict(t='2b' if is_buy else '2s', i=e2, p=p2, d=bars[e2]['d'], ci=ck2,
+                       note='%s %.2f 后第一次%s不破%s：%s %.2f（%s %.2f）%s' % (
                            '一买' if is_buy else '一卖', p1, '回调' if is_buy else '反弹',
                            '新低' if is_buy else '新高', '低点' if is_buy else '高点', p2,
-                           '高于一买' if is_buy else '低于一卖', p1),
+                           '高于一买' if is_buy else '低于一卖', p1, ck2_txt),
                        ref=p1, **_fwd_stats(bars, e2, p2, is_buy)))
     bp.sort(key=lambda x: x['i'])
     return bp
@@ -618,6 +637,7 @@ def _buy_sell_points(bars, strokes, div):
 
 def _strokes(points):
     return [dict(i1=a['i'], i2=b['i'], p1=a['price'], p2=b['price'],
+                 c1=a.get('ck'), c2=b.get('ck'),
                  hi=max(a['price'], b['price']), lo=min(a['price'], b['price']))
             for a, b in zip(points, points[1:])]
 
